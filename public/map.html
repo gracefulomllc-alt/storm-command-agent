@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Door Map — Good Knight</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  :root { --bg:#0b1220; --panel:#131c2e; --panel2:#0f1829; --border:#233049; --text:#e8edf6; --muted:#8a99b5; --brass:#d6b031; --blue:#2563eb; --green:#22c55e; --red:#ef4444; --amber:#f59e0b; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; font-size:16px; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--panel); border-bottom:1px solid var(--border); }
+  header a { color:var(--brass); text-decoration:none; font-size:15px; }
+  header b { flex:1; font-size:17px; }
+  header .mode { font-size:12px; color:var(--muted); }
+  #main { flex:1; position:relative; min-height:0; }
+  #mapWrap { position:absolute; inset:0; }
+  #map { position:absolute; inset:0; }
+  .screen { position:absolute; inset:0; overflow:auto; padding:14px 14px 90px; background:var(--bg); display:none; z-index:800; }
+  .screen.on { display:block; }
+  nav { display:flex; background:var(--panel); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; background:none; border:none; color:var(--muted); padding:12px 0 10px; font-size:13px; font-weight:600; cursor:pointer; }
+  nav button span { display:block; font-size:22px; }
+  nav button.on { color:var(--brass); }
+  .chips { position:absolute; top:8px; left:8px; right:8px; z-index:700; display:flex; gap:6px; flex-wrap:wrap; pointer-events:none; }
+  .chip { pointer-events:auto; background:rgba(19,28,46,.95); color:var(--text); border:1px solid var(--border); border-radius:20px; padding:9px 13px; font-size:14px; font-weight:600; cursor:pointer; }
+  .chip.on { background:var(--blue); border-color:var(--blue); }
+  .fab { position:absolute; right:12px; bottom:14px; z-index:700; background:var(--green); color:#042a0f; border:none; border-radius:30px; padding:16px 20px; font-size:17px; font-weight:800; box-shadow:0 4px 14px rgba(0,0,0,.5); cursor:pointer; }
+  .panel { position:absolute; left:8px; right:8px; bottom:76px; z-index:700; background:rgba(19,28,46,.97); border:1px solid var(--border); border-radius:14px; padding:12px; display:none; }
+  .panel.on { display:block; }
+  .panel h4 { margin:0 0 8px; font-size:15px; }
+  .banner { position:absolute; left:8px; right:8px; top:56px; z-index:710; background:var(--brass); color:#1a1300; border-radius:12px; padding:10px 12px; font-weight:700; display:none; }
+  .banner.on { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .banner button { background:#1a1300; color:#fff; border:none; border-radius:8px; padding:9px 12px; font-weight:700; cursor:pointer; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; z-index:2000; background:var(--panel); border-top:2px solid var(--brass); border-radius:16px 16px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); max-height:85vh; overflow:auto; display:none; }
+  .sheet.on { display:block; }
+  .sheet h3 { margin:0 0 10px; font-size:18px; }
+  .stgrid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px; }
+  .st { border:2px solid var(--border); background:var(--panel2); color:var(--text); border-radius:10px; padding:12px 4px; font-size:13px; font-weight:700; cursor:pointer; }
+  .st.sel { color:#fff; }
+  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  input,select,textarea { width:100%; background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:12px; font:inherit; font-size:16px; }
+  textarea { min-height:70px; }
+  .btn { background:var(--blue); color:#fff; border:none; border-radius:10px; padding:13px 16px; font-size:15px; font-weight:700; cursor:pointer; }
+  .btn.ghost { background:none; border:1px solid var(--border); color:var(--text); }
+  .btn.red { background:var(--red); }
+  .btn.small { padding:9px 12px; font-size:13px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > * { flex:1; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:10px; }
+  .meta { color:var(--muted); font-size:13px; line-height:1.5; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  h2 { font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:18px 0 8px; }
+  .legend { display:flex; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:8px; }
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:90px; background:var(--text); color:var(--bg); padding:12px 18px; border-radius:10px; z-index:3000; max-width:90vw; display:none; }
+  .due { border-left:5px solid var(--red); }
+</style>
+</head>
+<body>
+<header><a href="/">&larr; Home</a><b>Door map</b><span class="mode" id="modeLbl"></span></header>
+<div id="main">
+  <div id="mapWrap">
+    <div id="map"></div>
+    <div class="chips">
+      <button class="chip" id="cHail">🧊 Hail</button>
+      <button class="chip on" id="cDoors">🚪 Doors</button>
+      <button class="chip on" id="cTurf">🗺 Turfs</button>
+      <button class="chip on" id="cReps">👷 Reps</button>
+    </div>
+    <div class="banner" id="banner"><span id="bannerTxt"></span><span><button id="bGps">My location</button> <button id="bUndo" style="display:none">Undo</button> <button id="bDone" style="display:none">Finish</button> <button id="bCancel">Cancel</button></span></div>
+    <div class="panel" id="hailPanel">
+      <h4>Hail on the map</h4>
+      <div class="row"><select id="hRange">
+        <option value="0">Today</option><option value="2">Last 3 days</option><option value="6" selected>Last 7 days</option><option value="13">Last 14 days</option><option value="30">Last 31 days</option><option value="day">One day…</option></select>
+        <input type="date" id="hDay" style="display:none"></div>
+      <div class="meta" id="hStatus" style="margin-top:6px">Loading…</div>
+      <div class="legend" id="hLegend"></div>
+    </div>
+    <button class="fab" id="fab">＋ Door</button>
+  </div>
+
+  <div class="screen" id="scLeads">
+    <h3 style="margin:0 0 4px">Leads</h3>
+    <div class="meta" style="margin-bottom:8px">Everyone who was interested, wants a call back, or has an appointment.</div>
+    <div id="leadList"></div>
+  </div>
+
+  <div class="screen" id="scTurf">
+    <h3 style="margin:0 0 4px">Turf</h3>
+    <div class="meta" style="margin-bottom:10px">Draw an area on the map, then give it to a rep.</div>
+    <button class="btn" style="width:100%" onclick="startDraw()">✏️ Draw a new turf</button>
+    <div id="turfList" style="margin-top:12px"></div>
+  </div>
+
+  <div class="screen" id="scAlerts">
+    <h3 style="margin:0 0 4px">Hail alerts</h3>
+    <div class="meta" style="margin-bottom:10px">Pick an area. You get an email when new hail is reported or seen on radar inside it.</div>
+    <button class="btn" style="width:100%" onclick="startZone()">📍 Add an alert area</button>
+    <div id="zoneList" style="margin-top:12px"></div>
+  </div>
+</div>
+<nav>
+  <button class="on" data-t="map"><span>🗺</span>Map</button>
+  <button data-t="Leads"><span>📋</span>Leads</button>
+  <button data-t="Turf"><span>✏️</span>Turf</button>
+  <button data-t="Alerts"><span>🔔</span>Alerts</button>
+</nav>
+
+<div class="sheet" id="doorSheet">
+  <h3 id="dsTitle">Door</h3>
+  <div class="stgrid" id="dsStatus"></div>
+  <label>Name</label><input id="dsName" type="text" autocomplete="off">
+  <label>Phone</label><input id="dsPhone" type="tel" inputmode="tel">
+  <label>Address</label><input id="dsAddr" type="text">
+  <label>Note</label><textarea id="dsNote"></textarea>
+  <label>Follow up on</label><input id="dsFollow" type="date">
+  <div class="row" style="margin-top:14px"><button class="btn" onclick="saveDoor()">Save</button><button class="btn ghost" onclick="closeSheet()">Close</button></div>
+  <div class="row" style="margin-top:8px"><a id="dsCall" class="btn ghost" style="text-align:center;text-decoration:none">Call</a><button id="dsDel" class="btn red" onclick="delDoor()">Delete</button></div>
+</div>
+<div class="sheet" id="turfSheet">
+  <h3>Save this turf</h3>
+  <label>Name</label><input id="tsName" type="text" placeholder="e.g. Fort Collins east">
+  <label>Give it to</label><select id="tsRep"></select>
+  <div class="row" style="margin-top:14px"><button class="btn" onclick="saveTurf()">Save turf</button><button class="btn ghost" onclick="document.getElementById('turfSheet').classList.remove('on')">Cancel</button></div>
+</div>
+<div class="sheet" id="zoneSheet">
+  <h3>Save this alert area</h3>
+  <label>Name</label><input id="zsName" type="text" placeholder="e.g. Loveland">
+  <label>Radius</label><select id="zsRad"><option value="5">5 miles</option><option value="10" selected>10 miles</option><option value="20">20 miles</option><option value="30">30 miles</option></select>
+  <label>Alert me for hail at least</label><select id="zsHail"><option value="0.75">0.75 in</option><option value="1" selected>1 in (quarter)</option><option value="1.5">1.5 in</option><option value="2">2 in</option></select>
+  <div class="row" style="margin-top:14px"><button class="btn" onclick="saveZone()">Save area</button><button class="btn ghost" onclick="document.getElementById('zoneSheet').classList.remove('on')">Cancel</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const j = async (u, o) => { const r = await fetch(u, o); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Request failed'); return d; };
+const post = (u, m, b) => j(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 3000); }
+
+const STATUS = {
+  not_home: ['Not home', '#8a99b5'], not_interested: ['No thanks', '#ef4444'], callback: ['Call back', '#f59e0b'],
+  interested: ['Interested', '#3b82f6'], appointment: ['Appointment', '#22c55e'], sold: ['Sold', '#d6b031'],
+};
+const REP_ID = localStorage.getItem('sc_rep_id'), REP_PIN = localStorage.getItem('sc_rep_pin');
+const repMode = !!(REP_ID && REP_PIN) && !location.search.includes('manager');
+$('modeLbl').textContent = repMode ? 'Rep view' : 'Manager view';
+if (repMode) { document.querySelector('nav button[data-t=Turf]').style.display = 'none'; document.querySelector('nav button[data-t=Alerts]').style.display = 'none'; $('cReps').style.display = 'none'; }
+
+// ---------- map ----------
+const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([40.4, -105.0], 9);
+L.control.zoom({ position: 'bottomleft' }).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+const gHail = L.layerGroup(), gDoors = L.layerGroup().addTo(map), gTurf = L.layerGroup().addTo(map), gReps = L.layerGroup().addTo(map), gDraw = L.layerGroup().addTo(map), gZones = L.layerGroup().addTo(map);
+let DOORS = [], TURFS = [], REPS = [], ZONES = [], mode = 'idle', drawPts = [], pendingPt = null, curDoor = null, curStatus = 'not_home', zonePt = null, doorDay = 'today';
+let located = false;
+
+function pinIcon(c) { return L.divIcon({ className: '', html: `<div style="width:26px;height:26px;border-radius:50%;background:${c};border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.6)"></div>`, iconSize: [26, 26], iconAnchor: [13, 13] }); }
+
+// ---------- chips ----------
+function chip(id, g, on) { $(id).onclick = () => { const el = $(id); el.classList.toggle('on'); el.classList.contains('on') ? map.addLayer(g) : map.removeLayer(g); if (on) on(el.classList.contains('on')); }; }
+chip('cDoors', gDoors); chip('cTurf', gTurf); chip('cReps', gReps);
+chip('cHail', gHail, on => { $('hailPanel').classList.toggle('on', on); if (on) loadHail(); });
+
+// ---------- hail ----------
+const BANDS = [[2.5, '#a855f7', 'Golf ball+ 2.5in'], [2, '#ef4444', '2in'], [1.5, '#f97316', '1.5in'], [1, '#eab308', '1in'], [0, '#84cc16', 'under 1in']];
+const bandOf = s => BANDS.find(b => s >= b[0]);
+const radiusMi = s => s >= 2.5 ? 6 : s >= 2 ? 5 : s >= 1.5 ? 4 : s >= 1 ? 3 : 2;
+$('hLegend').innerHTML = BANDS.map(b => `<span><span class="dot" style="background:${b[1]}"></span>${b[2]}</span>`).join('');
+$('hRange').onchange = () => { $('hDay').style.display = $('hRange').value === 'day' ? 'block' : 'none'; if ($('hRange').value !== 'day') loadHail(); };
+$('hDay').onchange = loadHail;
+const iso = d => d.toISOString().slice(0, 10);
+async function loadHail() {
+  gHail.clearLayers(); $('hStatus').textContent = 'Loading hail reports…';
+  let from, to = new Date();
+  const v = $('hRange').value;
+  if (v === 'day') { if (!$('hDay').value) { $('hStatus').textContent = 'Pick a day.'; return; } from = to = new Date($('hDay').value + 'T12:00:00Z'); }
+  else { from = new Date(to.getTime() - (+v) * 86400000); }
+  try {
+    const d = await j(`/api/swath?from=${iso(from)}&to=${iso(to)}`);
+    d.reports.sort((a, b) => a.size - b.size).forEach(r => {
+      const b = bandOf(r.size);
+      L.circle([r.lat, r.lon], { radius: radiusMi(r.size) * 1609, color: b[1], weight: 1, fillColor: b[1], fillOpacity: 0.3 })
+        .bindPopup(`<b>${r.size}" hail</b><br>${esc(r.date)}${r.place ? '<br>' + esc(r.place) : ''}<br><small>${r.sources.join(' + ')}</small>`).addTo(gHail);
+    });
+    if (d.polygons && d.polygons.features) L.geoJSON(d.polygons, { style: f => { const b = bandOf(+f.properties.size || 1); return { color: b[1], weight: 1, fillColor: b[1], fillOpacity: 0.35 }; } }).addTo(gHail);
+    const src = d.statuses.map(s => (s.ok ? '✓ ' : '✗ ') + s.name).join(' · ');
+    $('hStatus').innerHTML = `${d.reports.length} hail reports. Zones are estimates around each report, not exact swaths.<br>${src}`;
+  } catch (e) { $('hStatus').textContent = 'Could not load: ' + e.message; }
+}
+
+// ---------- doors ----------
+async function loadDoors() {
+  try {
+    DOORS = await j(`/api/doors?day=${doorDay}` + (repMode ? `&repId=${REP_ID}` : ''));
+    drawDoors();
+  } catch (e) {}
+}
+function drawDoors() {
+  gDoors.clearLayers();
+  DOORS.forEach(d => {
+    const m = L.marker([d.lat, d.lon], { icon: pinIcon(STATUS[d.status]?.[1] || '#8a99b5') });
+    m.on('click', () => openDoor(d));
+    m.addTo(gDoors);
+  });
+  drawTrails();
+}
+function drawTrails() {
+  if (repMode) return;
+  const by = {};
+  DOORS.filter(d => d.rep_id && (new Date(d.created_at).toDateString() === new Date().toDateString())).forEach(d => (by[d.rep_id] = by[d.rep_id] || []).push(d));
+  const cols = ['#38bdf8', '#f472b6', '#a3e635', '#fb923c', '#c084fc', '#2dd4bf'];
+  Object.keys(by).forEach((k, i) => { if (by[k].length > 1) L.polyline(by[k].map(d => [d.lat, d.lon]), { color: cols[i % cols.length], weight: 3, opacity: .7, dashArray: '4 6' }).addTo(gDoors); });
+}
+function statusButtons(sel) {
+  $('dsStatus').innerHTML = Object.entries(STATUS).map(([k, [lbl, c]]) => `<button type="button" class="st ${k === sel ? 'sel' : ''}" data-k="${k}" style="${k === sel ? `background:${c};border-color:${c}` : `border-color:${c}55`}">${lbl}</button>`).join('');
+  $('dsStatus').querySelectorAll('.st').forEach(b => b.onclick = () => { curStatus = b.dataset.k; statusButtons(curStatus); });
+}
+function openDoor(d) {
+  curDoor = d; curStatus = d.status;
+  $('dsTitle').textContent = d.rep_name ? `Door · ${d.rep_name}` : 'Door';
+  statusButtons(curStatus);
+  $('dsName').value = d.name || ''; $('dsPhone').value = d.phone || ''; $('dsAddr').value = d.address || ''; $('dsNote').value = d.note || '';
+  $('dsFollow').value = d.follow_up ? String(d.follow_up).slice(0, 10) : '';
+  $('dsCall').style.display = d.phone ? '' : 'none'; if (d.phone) $('dsCall').href = 'tel:' + d.phone;
+  $('dsDel').style.display = repMode ? 'none' : '';
+  $('doorSheet').classList.add('on');
+}
+function closeSheet() { $('doorSheet').classList.remove('on'); curDoor = null; pendingPt = null; }
+async function saveDoor() {
+  const f = { status: curStatus, name: $('dsName').value.trim(), phone: $('dsPhone').value.trim(), address: $('dsAddr').value.trim(), note: $('dsNote').value.trim(), followUp: $('dsFollow').value || null };
+  try {
+    if (curDoor) await post('/api/doors', 'PATCH', { id: curDoor.id, ...f, ...(repMode ? { pin: REP_PIN } : {}) });
+    else await post('/api/doors', 'POST', { lat: pendingPt.lat, lon: pendingPt.lng, ...f, ...(repMode ? { repId: Number(REP_ID), pin: REP_PIN } : {}) });
+    toast('Saved'); closeSheet(); loadDoors(); loadLeads();
+  } catch (e) { toast(e.message); }
+}
+async function delDoor() { if (!curDoor || !confirm('Delete this pin?')) return; await j('/api/doors?id=' + curDoor.id, { method: 'DELETE' }); closeSheet(); loadDoors(); loadLeads(); }
+
+async function newDoorAt(latlng) {
+  pendingPt = latlng; curDoor = null; curStatus = 'not_home';
+  $('dsTitle').textContent = 'New door'; statusButtons(curStatus);
+  ['dsName', 'dsPhone', 'dsAddr', 'dsNote', 'dsFollow'].forEach(i => $(i).value = '');
+  $('dsCall').style.display = 'none'; $('dsDel').style.display = 'none';
+  $('doorSheet').classList.add('on');
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latlng.lat}&lon=${latlng.lng}`);
+    const d = await r.json(); const a = d.address || {};
+    if (!$('dsAddr').value && (a.house_number || a.road)) $('dsAddr').value = [a.house_number, a.road].filter(Boolean).join(' ');
+  } catch (e) {}
+}
+
+// ---------- modes ----------
+function setMode(m, text) {
+  mode = m; $('banner').classList.toggle('on', m !== 'idle'); $('bannerTxt').textContent = text || '';
+  $('bGps').style.display = m === 'drop' ? '' : 'none';
+  $('bUndo').style.display = $('bDone').style.display = m === 'draw' ? '' : 'none';
+  $('fab').style.display = m === 'idle' ? '' : 'none';
+  if (m === 'idle') { gDraw.clearLayers(); drawPts = []; }
+}
+$('fab').onclick = () => setMode('drop', 'Tap the house on the map');
+$('bCancel').onclick = () => setMode('idle');
+$('bGps').onclick = () => {
+  if (!navigator.geolocation) { toast('No GPS on this device'); return; }
+  navigator.geolocation.getCurrentPosition(p => { setMode('idle'); map.setView([p.coords.latitude, p.coords.longitude], 18); newDoorAt({ lat: p.coords.latitude, lng: p.coords.longitude }); }, () => toast('Could not get location'), { enableHighAccuracy: true, timeout: 10000 });
+};
+$('bUndo').onclick = () => { drawPts.pop(); redrawDraw(); };
+$('bDone').onclick = () => { if (drawPts.length < 3) { toast('Tap at least 3 corners'); return; } $('tsName').value = ''; fillRepSelect($('tsRep')); $('turfSheet').classList.add('on'); };
+function startDraw() { showTab('map'); setMode('draw', 'Tap the corners of the turf'); }
+function startZone() { showTab('map'); setMode('zone', 'Tap the center of the alert area'); }
+function redrawDraw() { gDraw.clearLayers(); if (drawPts.length) { L.polygon(drawPts, { color: '#d6b031', weight: 3, fillOpacity: .15 }).addTo(gDraw); drawPts.forEach(p => L.circleMarker(p, { radius: 6, color: '#d6b031', fillOpacity: 1 }).addTo(gDraw)); } }
+map.on('click', e => {
+  if (mode === 'drop') { setMode('idle'); newDoorAt(e.latlng); }
+  else if (mode === 'draw') { drawPts.push([e.latlng.lat, e.latlng.lng]); redrawDraw(); }
+  else if (mode === 'zone') { zonePt = e.latlng; setMode('idle'); $('zsName').value = ''; $('zoneSheet').classList.add('on'); }
+});
+
+// ---------- reps, turfs, zones ----------
+function fillRepSelect(sel) { sel.innerHTML = '<option value="">Nobody yet</option>' + REPS.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join(''); }
+async function loadReps() {
+  try { REPS = await j('/api/reps'); } catch (e) { return; }
+  gReps.clearLayers();
+  REPS.filter(r => r.lat && r.lon).forEach(r => {
+    const mins = r.location_updated_at ? Math.round((Date.now() - new Date(r.location_updated_at)) / 60000) : null;
+    L.marker([r.lat, r.lon], { icon: L.divIcon({ className: '', html: `<div style="background:#0b1220;color:#fff;border:2px solid #38bdf8;border-radius:14px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap">👷 ${esc(r.name.split(' ')[0])}</div>`, iconAnchor: [20, 12] }) })
+      .bindPopup(`<b>${esc(r.name)}</b><br>${mins != null ? mins + ' min ago' : ''}<br>Doors ${r.doors_knocked} · Appts ${r.appointments_set}`).addTo(gReps);
+  });
+}
+async function loadTurfs() {
+  try { TURFS = await j('/api/turfs'); } catch (e) { return; }
+  gTurf.clearLayers();
+  TURFS.forEach(t => {
+    const mine = repMode && String(t.rep_id) === String(REP_ID);
+    L.polygon(t.polygon, { color: t.color, weight: mine ? 4 : 2, fillOpacity: mine ? .18 : .08 }).bindTooltip(`${esc(t.name)}${t.rep_name ? ' · ' + esc(t.rep_name) : ''}`, { sticky: true }).addTo(gTurf);
+  });
+  $('turfList').innerHTML = TURFS.length ? TURFS.map(t => `<div class="card"><div class="row"><b>${esc(t.name)}</b><span class="meta" style="text-align:right">${esc(t.rep_name || 'Unassigned')}</span></div>
+    <div class="row" style="margin-top:8px"><select onchange="assignTurf(${t.id}, this.value)">${'<option value="">Nobody</option>' + REPS.map(r => `<option value="${r.id}" ${r.id === t.rep_id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+    <button class="btn small ghost" onclick="zoomTurf(${t.id})">View</button><button class="btn small red" onclick="delTurf(${t.id})">Delete</button></div></div>`).join('') : '<div class="meta">No turfs yet.</div>';
+}
+async function saveTurf() {
+  const name = $('tsName').value.trim(); if (!name) { toast('Name it first'); return; }
+  try { await post('/api/turfs', 'POST', { name, polygon: drawPts, repId: $('tsRep').value || null }); $('turfSheet').classList.remove('on'); setMode('idle'); toast('Turf saved'); await loadReps(); loadTurfs(); } catch (e) { toast(e.message); }
+}
+async function assignTurf(id, repId) { await post('/api/turfs', 'PATCH', { id, repId: repId || null }); toast('Assigned'); loadTurfs(); }
+function zoomTurf(id) { const t = TURFS.find(x => x.id === id); if (t) { showTab('map'); map.fitBounds(L.polygon(t.polygon).getBounds()); } }
+async function delTurf(id) { if (confirm('Delete this turf?')) { await j('/api/turfs?id=' + id, { method: 'DELETE' }); loadTurfs(); } }
+
+async function loadZones() {
+  try { ZONES = await j('/api/zones'); } catch (e) { return; }
+  gZones.clearLayers();
+  ZONES.forEach(z => L.circle([z.lat, z.lon], { radius: z.radius_mi * 1609, color: '#f59e0b', weight: 2, dashArray: '6 6', fillOpacity: .04, opacity: z.active ? 1 : .3 }).bindTooltip(esc(z.name)).addTo(gZones));
+  $('zoneList').innerHTML = ZONES.length ? ZONES.map(z => `<div class="card"><div class="row"><b>${esc(z.name)}</b><span class="meta" style="text-align:right">${z.radius_mi} mi · ${z.min_hail}in+</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn small ghost" onclick="toggleZone(${z.id}, ${!z.active})">${z.active ? 'Alerts on' : 'Alerts off'}</button><button class="btn small ghost" onclick="viewZone(${z.id})">View</button><button class="btn small red" onclick="delZone(${z.id})">Delete</button></div></div>`).join('') : '<div class="meta">No alert areas yet.</div>';
+}
+async function saveZone() {
+  const name = $('zsName').value.trim(); if (!name) { toast('Name it first'); return; }
+  try { await post('/api/zones', 'POST', { name, lat: zonePt.lat, lon: zonePt.lng, radiusMi: +$('zsRad').value, minHail: +$('zsHail').value }); $('zoneSheet').classList.remove('on'); toast('Alert area saved'); loadZones(); } catch (e) { toast(e.message); }
+}
+async function toggleZone(id, active) { await post('/api/zones', 'PATCH', { id, active }); loadZones(); }
+function viewZone(id) { const z = ZONES.find(x => x.id === id); if (z) { showTab('map'); map.setView([z.lat, z.lon], 10); } }
+async function delZone(id) { if (confirm('Delete this alert area?')) { await j('/api/zones?id=' + id, { method: 'DELETE' }); loadZones(); } }
+
+// ---------- leads ----------
+async function loadLeads() {
+  let all = [];
+  try { all = await j('/api/doors?day=all' + (repMode ? `&repId=${REP_ID}` : '')); } catch (e) { return; }
+  const leads = all.filter(d => ['interested', 'callback', 'appointment', 'sold'].includes(d.status));
+  const today = new Date().toLocaleDateString('en-CA');
+  leads.sort((a, b) => (a.follow_up ? String(a.follow_up).slice(0, 10) : '9999') < (b.follow_up ? String(b.follow_up).slice(0, 10) : '9999') ? -1 : 1);
+  $('leadList').innerHTML = leads.length ? leads.map(d => {
+    const f = d.follow_up ? String(d.follow_up).slice(0, 10) : '';
+    const due = f && f <= today;
+    return `<div class="card ${due ? 'due' : ''}" onclick='openLead(${d.id})'>
+      <div class="row"><b><span class="dot" style="background:${STATUS[d.status][1]}"></span>${esc(d.name || d.address || 'Unnamed')}</b><span class="meta" style="text-align:right">${STATUS[d.status][0]}</span></div>
+      <div class="meta">${d.address ? esc(d.address) + '<br>' : ''}${d.phone ? esc(d.phone) + ' · ' : ''}${f ? (due ? '<b style="color:#ef4444">Follow up ' + f + '</b>' : 'Follow up ' + f) : ''}${d.rep_name ? '<br>by ' + esc(d.rep_name) : ''}${d.note ? '<br>' + esc(d.note) : ''}</div></div>`;
+  }).join('') : '<div class="meta">No leads yet. Drop pins from the Map tab and mark houses Interested, Call back or Appointment.</div>';
+  window.__leads = leads;
+}
+function openLead(id) { const d = (window.__leads || []).find(x => x.id === id); if (d) openDoor(d); }
+
+// ---------- tabs ----------
+function showTab(t) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  ['Leads', 'Turf', 'Alerts'].forEach(n => $('sc' + n).classList.toggle('on', n === t));
+  if (t === 'map') setTimeout(() => map.invalidateSize(), 50);
+  if (t === 'Leads') loadLeads(); if (t === 'Turf') { loadReps().then(loadTurfs); } if (t === 'Alerts') loadZones();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (mode !== 'idle') setMode('idle'); showTab(b.dataset.t); });
+
+// ---------- start ----------
+(async function init() {
+  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { map.setView([p.coords.latitude, p.coords.longitude], 13); L.circleMarker([p.coords.latitude, p.coords.longitude], { radius: 8, color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }).addTo(map); }, () => {}, { timeout: 8000 });
+  await loadReps(); loadDoors(); loadTurfs(); loadZones(); loadLeads();
+  if (location.hash === '#hail') $('cHail').click();
+  setInterval(() => { loadReps(); loadDoors(); }, 30000);
+})();
+</script>
+</body>
+</html>
