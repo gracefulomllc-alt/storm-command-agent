@@ -64,6 +64,7 @@
     <button class="on" data-s="roster">Roster</button>
     <button data-s="meeting">Log meeting</button>
     <button data-s="roleplay">Role-play</button>
+    <button data-s="time">Time</button>
   </nav>
 
   <section id="s-roster" class="on">
@@ -114,6 +115,27 @@
     </div>
     <h2>Last meetings</h2>
     <div id="mHist" class="empty">Pick a rep to see their history.</div>
+  </section>
+
+  <section id="s-time">
+    <h2>Clocked in now</h2>
+    <div id="tcNow" class="empty">Loading…</div>
+    <div class="row" style="margin:14px 0 4px">
+      <button class="btn small ghost" onclick="tcWeek(-1)">&larr; Prev</button>
+      <b id="tcLabel"></b>
+      <button class="btn small ghost" onclick="tcWeek(1)">Next &rarr;</button>
+    </div>
+    <div id="tcReps"></div>
+    <div class="card">
+      <b>Add a missed punch</b>
+      <label>Rep</label><select id="tcRep"></select>
+      <label>Start</label><input type="datetime-local" id="tcIn">
+      <label>End</label><input type="datetime-local" id="tcOut">
+      <label>Unpaid break (minutes)</label><input type="number" id="tcBr" value="0" min="0">
+      <label>Job site</label><input type="text" id="tcSite">
+      <button class="btn full" style="margin-top:12px" onclick="tcAdd()">Add punch</button>
+    </div>
+    <a class="btn ghost full" style="display:block;text-align:center;text-decoration:none" id="tcCsv">Download hours (spreadsheet)</a>
   </section>
 
   <section id="s-roleplay">
@@ -207,6 +229,49 @@ function render() {
   $('tAppts').value = d.targets.apptsPerWeek; $('tDoors').value = d.targets.doorsPerWeek;
   $('tNote').textContent = d.targets.custom ? 'Using your saved targets.' : `Starting numbers come from your Manager Desk Setup (${d.targets.derivedAppts} appts, ${d.targets.derivedDoors} doors a week each). Replace them with real targets after your first month.`;
 }
+
+
+let tcWk = null, TC = null;
+const tcHM = m => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+const tcT = d => new Date(d).toLocaleString('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function tcLocal(d) {
+  if (!d) return '';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(d)).map(x => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+function tcWeek(n) { const d = new Date((tcWk || TC.thisWeek) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 7 * n); tcWk = d.toISOString().slice(0, 10); loadTime(); }
+async function loadTime() {
+  try {
+    const r = await fetch('/api/time?view=manager' + (tcWk ? '&week=' + tcWk : ''));
+    TC = await r.json(); if (!r.ok) throw new Error(TC.error);
+    tcWk = TC.week; drawTime();
+  } catch (e) { $('tcNow').textContent = 'Could not load: ' + e.message; }
+}
+function drawTime() {
+  const t = TC;
+  $('tcNow').innerHTML = t.clockedIn.length ? t.clockedIn.map(c => `<div class="card"><div class="row"><span class="name">${esc(c.name)}</span><span class="pill ${c.onBreak ? 'warning' : 'great'}">${c.onBreak ? 'On break' : 'Working'}</span></div><div class="meta">Since ${tcT(c.since)} · ${tcHM(c.minutes)}${c.jobSite ? '<br>' + esc(c.jobSite) : ''}${c.lat ? `<br><a style="color:var(--brass)" target="_blank" href="https://maps.google.com/?q=${c.lat},${c.lon}">Where they clocked in</a>` : ''}</div></div>`).join('') : 'Nobody is clocked in.';
+  $('tcLabel').textContent = 'Week of ' + new Date(t.week + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  $('tcCsv').href = '/api/time?view=csv&week=' + t.week;
+  $('tcRep').innerHTML = t.reps.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  $('tcReps').innerHTML = t.reps.length ? t.reps.map(r => `<details class="card"><summary style="font-size:17px"><b>${esc(r.name)}</b> · ${tcHM(r.minutes)}</summary>${r.entries.length ? r.entries.map(e => `<div class="rp" style="grid-template-columns:1fr auto"><div><div>${tcT(e.clock_in)} → ${e.clock_out ? tcT(e.clock_out) : '<b>still open</b>'}</div><div class="meta">${tcHM(e.minutes)}${e.break_minutes ? ' · ' + e.break_minutes + ' min break' : ''}${e.job_site ? ' · ' + esc(e.job_site) : ''}${e.edited ? ' · edited' : ''}</div></div><div><button class="btn small ghost" onclick="tcEdit(${e.id})">Fix</button></div></div>`).join('') : '<div class="empty">No hours this week.</div>'}</details>`).join('') : '<div class="empty">Add canvassers on the Roster tab first.</div>';
+}
+async function tcPost(b) {
+  const r = await fetch('/api/time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  const d = await r.json(); if (!r.ok) { toast(d.error || 'Did not save'); return false; } return true;
+}
+async function tcAdd() {
+  if (await tcPost({ action: 'add', repId: $('tcRep').value, clockIn: $('tcIn').value, clockOut: $('tcOut').value, breakMinutes: $('tcBr').value, jobSite: $('tcSite').value })) { toast('Punch added'); $('tcIn').value = $('tcOut').value = $('tcSite').value = ''; loadTime(); }
+}
+async function tcEdit(id) {
+  const e = TC.reps.flatMap(r => r.entries).find(x => x.id === id);
+  const ci = prompt('Start (YYYY-MM-DDTHH:MM, Denver time):', tcLocal(e.clock_in)); if (ci === null) return;
+  const co = prompt('End (same format). Type DELETE to remove this punch, or leave blank if still working:', tcLocal(e.clock_out)); if (co === null) return;
+  if (co.trim().toUpperCase() === 'DELETE') { if (confirm('Delete this punch?') && await tcPost({ action: 'delete', id })) { toast('Deleted'); loadTime(); } return; }
+  const br = prompt('Unpaid break minutes:', e.break_minutes); if (br === null) return;
+  if (await tcPost({ action: 'edit', id, clockIn: ci.trim(), clockOut: co.trim(), breakMinutes: br, jobSite: e.job_site })) { toast('Saved'); loadTime(); }
+}
+document.querySelector('nav button[data-s=time]').addEventListener('click', loadTime);
+if (location.hash === '#time') document.querySelector('nav button[data-s=time]').click();
 
 function newPin() { $('aPin').value = String(Math.floor(1000 + Math.random() * 9000)); }
 async function addRep() {

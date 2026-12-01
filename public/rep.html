@@ -40,6 +40,14 @@
   </div>
 
   <div id="mainView" class="hidden">
+    <div id="clockBox" style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px">
+      <div style="font-size:11px;text-transform:uppercase;color:var(--muted)">Time clock</div>
+      <div id="clockStatus" style="font-size:18px;font-weight:700;margin:4px 0">Loading…</div>
+      <div id="clockSub" style="color:var(--muted);font-size:13px;margin-bottom:10px"></div>
+      <input id="jobSite" type="text" placeholder="Job site / address (optional)" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--border);background:#0f1829;color:var(--text);font-size:16px;margin-bottom:10px">
+      <button id="clockBtn" class="btn-primary" style="width:100%;font-size:20px;padding:18px" onclick="clockPunch()">Clock In</button>
+      <button id="breakBtn" class="btn-primary hidden" style="width:100%;margin-top:8px;background:#27344a" onclick="clockBreak()">Start unpaid break</button>
+    </div>
     <div id="assignedBox">
       <div class="label">Your turf right now</div>
       <div class="addr" id="assignedAddr">Not assigned yet — check with your manager</div>
@@ -98,7 +106,56 @@ async function login() {
   startLocationSharing();
 }
 
+
+let clockState = null;
+function fmtHM(m) { return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; }
+function getPos() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res({});
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), () => res({}), { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 });
+  });
+}
+async function clockCall(action, extra) {
+  const res = await fetch('/api/time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, repId: Number(repId), pin: repPin, ...extra }) });
+  const d = await res.json();
+  if (!res.ok) { alert(d.error || 'Did not work'); return null; }
+  return d;
+}
+function drawClock() {
+  const s = clockState; if (!s) return;
+  const open = s.open;
+  document.getElementById('clockStatus').textContent = open ? (open.onBreak ? '☕ On unpaid break' : '🟢 Clocked in') : '⚪ Clocked out';
+  document.getElementById('clockSub').textContent = (open ? 'Since ' + new Date(open.since).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · ' : '') + `Today ${fmtHM(s.todayMinutes)} · This week ${fmtHM(s.weekMinutes)}`;
+  const b = document.getElementById('clockBtn');
+  b.textContent = open ? 'Clock Out' : 'Clock In';
+  b.style.background = open ? '#ef4444' : '';
+  document.getElementById('jobSite').classList.toggle('hidden', !!open);
+  const bb = document.getElementById('breakBtn');
+  bb.classList.toggle('hidden', !open);
+  bb.textContent = open && open.onBreak ? 'End break' : 'Start unpaid break';
+}
+async function loadClock() {
+  try {
+    const r = await fetch(`/api/time?repId=${repId}&pin=${encodeURIComponent(repPin)}`);
+    if (r.ok) { clockState = await r.json(); drawClock(); }
+  } catch (e) {}
+}
+async function clockPunch() {
+  const btn = document.getElementById('clockBtn'); btn.disabled = true;
+  const pos = await getPos();
+  const open = clockState && clockState.open;
+  if (open && !confirm('Clock out now?')) { btn.disabled = false; return; }
+  const d = await clockCall(open ? 'out' : 'in', { ...pos, jobSite: document.getElementById('jobSite').value.trim() });
+  btn.disabled = false;
+  if (d) { clockState = d; drawClock(); if (!open) document.getElementById('jobSite').value = ''; }
+}
+async function clockBreak() {
+  const d = await clockCall(clockState.open.onBreak ? 'break_end' : 'break_start', {});
+  if (d) { clockState = d; drawClock(); }
+}
+
 async function refreshRepState() {
+  loadClock();
   const res = await fetch('/api/reps');
   const reps = await res.json();
   const me = reps.find(r => String(r.id) === String(repId));
