@@ -23,14 +23,43 @@
   nav button { flex:1; background:none; border:none; color:var(--muted); padding:12px 0 10px; font-size:13px; font-weight:600; cursor:pointer; }
   nav button span { display:flex; justify-content:center; margin-bottom:2px; }
   nav button.on { color:var(--brass); }
-  .chips { position:absolute; top:8px; left:8px; right:8px; z-index:700; display:flex; gap:6px; flex-wrap:wrap; pointer-events:none; }
+  .chips { position:absolute; top:58px; left:8px; right:8px; z-index:700; display:flex; gap:6px; flex-wrap:wrap; pointer-events:none; }
   .chip { pointer-events:auto; background:rgba(19,28,46,.95); color:var(--text); border:1px solid var(--border); border-radius:20px; padding:9px 13px; font-size:14px; font-weight:600; cursor:pointer; }
   .chip.on { background:var(--blue); border-color:var(--blue); }
   .fab { position:absolute; right:12px; bottom:14px; z-index:700; display:flex; align-items:center; gap:8px; background:var(--primary); color:var(--on-primary); border:none; border-radius:12px; padding:15px 18px; font-size:16px; font-weight:600; box-shadow:0 2px 10px rgba(0,0,0,.35); cursor:pointer; }
-  .panel { position:absolute; left:8px; right:8px; bottom:76px; z-index:700; background:rgba(19,28,46,.97); border:1px solid var(--border); border-radius:14px; padding:12px; display:none; }
+  .panel { position:absolute; left:8px; right:8px; bottom:76px; z-index:700; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:none; box-shadow:0 4px 18px rgba(0,0,0,.3); }
   .panel.on { display:block; }
   .panel h4 { margin:0 0 8px; font-size:15px; }
-  .banner { position:absolute; left:8px; right:8px; top:56px; z-index:710; background:var(--brass); color:#1a1300; border-radius:12px; padding:10px 12px; font-weight:700; display:none; }
+  .search { position:absolute; top:8px; left:8px; right:8px; z-index:720; display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:4px 6px 4px 12px; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  .search .ic { color:var(--dim); }
+  .search input { flex:1; border:none; background:transparent; padding:10px 4px; font-size:16px; min-width:0; }
+  .search input:focus { outline:none; }
+  .search button { background:var(--primary); color:var(--on-primary); border:none; border-radius:8px; padding:10px 16px; font-weight:600; font-size:15px; cursor:pointer; }
+  .hp-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .hp-title { font-size:13px; color:var(--dim); font-weight:500; }
+  .hp-val { font-family:var(--display); font-size:24px; font-weight:600; line-height:1.15; }
+  .hp-x { background:none; border:1px solid var(--line); color:var(--dim); border-radius:8px; width:36px; height:36px; display:grid; place-items:center; cursor:pointer; padding:0; }
+  .hp-x .ic-svg { transition:transform .15s; transform:rotate(90deg); }
+  .hp-x.shut .ic-svg { transform:rotate(-90deg); }
+  .rwrap { position:relative; height:36px; margin-top:8px; }
+  .rbar { position:absolute; left:0; right:0; top:12px; height:12px; border-radius:6px; }
+  .rwrap input[type=range] { position:absolute; inset:0; width:100%; height:36px; margin:0; padding:0; background:transparent; border:none; -webkit-appearance:none; appearance:none; }
+  .rwrap input[type=range]::-webkit-slider-runnable-track { background:transparent; height:36px; }
+  .rwrap input[type=range]::-moz-range-track { background:transparent; height:36px; }
+  .rwrap input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:30px; height:30px; margin-top:3px; border-radius:50%; background:#fff; border:3px solid #1b2430; box-shadow:0 1px 5px rgba(0,0,0,.5); }
+  .rwrap input[type=range]::-moz-range-thumb { width:24px; height:24px; border-radius:50%; background:#fff; border:3px solid #1b2430; }
+  .ticks { position:relative; height:16px; font-size:12px; color:var(--dim); margin:0 15px; }
+  .ticks span { position:absolute; transform:translateX(-50%); }
+  .hp-sum { margin:8px 0 2px; font-size:15px; font-weight:600; }
+  #dayRange { width:100%; accent-color:var(--brass-fill); height:34px; margin:2px 0; padding:0; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-top:4px; }
+  .seg button { flex:1; background:var(--surface); color:var(--dim); border:none; padding:10px 6px; font-size:14px; font-weight:600; cursor:pointer; }
+  .seg button.on { background:var(--primary); color:var(--on-primary); }
+  .scrubrow { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; font-size:14px; font-weight:600; }
+  .scrubrow button { background:var(--surface-2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+  .leaflet-popup-content-wrapper { background:var(--surface); color:var(--ink); border-radius:10px; }
+  .leaflet-popup-tip { background:var(--surface); }
+  .banner { position:absolute; left:8px; right:8px; top:106px; z-index:710; background:var(--brass-fill); color:#1a1300; border-radius:12px; padding:10px 12px; font-weight:700; display:none; }
   .banner.on { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
   .banner button { background:#1a1300; color:#fff; border:none; border-radius:8px; padding:9px 12px; font-weight:700; cursor:pointer; }
   .sheet { position:fixed; left:0; right:0; bottom:0; z-index:2000; background:var(--panel); border-top:2px solid var(--brass); border-radius:16px 16px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); max-height:85vh; overflow:auto; display:none; }
@@ -67,20 +96,34 @@
 <div id="main">
   <div id="mapWrap">
     <div id="map"></div>
+    <form class="search" id="searchForm" autocomplete="off"><i class="ic" data-i="search" data-s="20"></i><input id="q" type="search" placeholder="Search an address" aria-label="Search an address"><button type="submit">Go</button></form>
     <div class="chips">
       <button class="chip" id="cHail"><i class="ic" data-i="hail" data-s="18"></i> Hail</button>
       <button class="chip on" id="cDoors"><i class="ic" data-i="door" data-s="18"></i> Doors</button>
       <button class="chip on" id="cTurf"><i class="ic" data-i="map" data-s="18"></i> Turfs</button>
+      <button class="chip" id="cSat"><i class="ic" data-i="layers" data-s="18"></i> Satellite</button>
       <button class="chip on" id="cReps"><i class="ic" data-i="user" data-s="18"></i> Reps</button>
     </div>
     <div class="banner" id="banner"><span id="bannerTxt"></span><span><button id="bGps">My location</button> <button id="bUndo" style="display:none">Undo</button> <button id="bDone" style="display:none">Finish</button> <button id="bCancel">Cancel</button></span></div>
     <div class="panel" id="hailPanel">
-      <h4>Hail on the map</h4>
-      <div class="row"><select id="hRange">
-        <option value="0">Today</option><option value="2">Last 3 days</option><option value="6" selected>Last 7 days</option><option value="13">Last 14 days</option><option value="30">Last 31 days</option><option value="day">One day…</option></select>
-        <input type="date" id="hDay" style="display:none"></div>
-      <div class="meta" id="hStatus" style="margin-top:6px">Loading…</div>
-      <div class="legend" id="hLegend"></div>
+      <div class="hp-head">
+        <div><div class="hp-title">Hail size</div><div class="hp-val" id="sizeLbl">1 in and bigger</div></div>
+        <button class="hp-x" id="hpToggle" aria-label="Show or hide hail controls"><i class="ic" data-i="chev" data-s="20"></i></button>
+      </div>
+      <div id="hpBody">
+        <div class="rwrap"><div class="rbar" id="sizeBar"></div><input type="range" id="sizeRange" min="0.5" max="4" step="0.25" value="1" aria-label="Minimum hail size in inches"></div>
+        <div class="ticks" id="sizeTicks"></div>
+        <div class="hp-sum" id="hSum">Loading…</div>
+        <div class="row" style="margin-top:6px"><select id="hRange">
+          <option value="0">Today</option><option value="2">Last 3 days</option><option value="6" selected>Last 7 days</option><option value="13">Last 14 days</option><option value="30">Last 31 days</option><option value="day">One day…</option></select>
+          <input type="date" id="hDay" style="display:none"></div>
+        <div id="scrub" style="display:none">
+          <div class="scrubrow"><span id="scrubLbl"></span><button id="scrubPlay" type="button">Play</button></div>
+          <input type="range" id="dayRange" min="0" max="0" value="0" aria-label="Day">
+          <div class="seg"><button type="button" id="mThrough" class="on">Up to this day</button><button type="button" id="mDay">This day only</button></div>
+        </div>
+        <div class="meta" id="hStatus" style="margin-top:8px;font-size:12px"></div>
+      </div>
     </div>
     <button class="fab" id="fab"><i class="ic" data-i="plus" data-s="20"></i> Add door</button>
   </div>
@@ -158,8 +201,12 @@ if (repMode) { document.querySelector('nav button[data-t=Turf]').style.display =
 // ---------- map ----------
 const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([40.4, -105.0], 9);
 L.control.zoom({ position: 'bottomleft' }).addTo(map);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-const gHail = L.layerGroup(), gDoors = L.layerGroup().addTo(map), gTurf = L.layerGroup().addTo(map), gReps = L.layerGroup().addTo(map), gDraw = L.layerGroup().addTo(map), gZones = L.layerGroup().addTo(map);
+const baseOSM = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+const baseSat = L.layerGroup([
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }),
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }),
+]);
+const gDoors = L.layerGroup().addTo(map), gTurf = L.layerGroup().addTo(map), gReps = L.layerGroup().addTo(map), gDraw = L.layerGroup().addTo(map), gZones = L.layerGroup().addTo(map);
 let DOORS = [], TURFS = [], REPS = [], ZONES = [], mode = 'idle', drawPts = [], pendingPt = null, curDoor = null, curStatus = 'not_home', zonePt = null, doorDay = 'today';
 let located = false;
 
@@ -168,34 +215,151 @@ function pinIcon(c) { return L.divIcon({ className: '', html: `<div style="width
 // ---------- chips ----------
 function chip(id, g, on) { $(id).onclick = () => { const el = $(id); el.classList.toggle('on'); el.classList.contains('on') ? map.addLayer(g) : map.removeLayer(g); if (on) on(el.classList.contains('on')); }; }
 chip('cDoors', gDoors); chip('cTurf', gTurf); chip('cReps', gReps);
-chip('cHail', gHail, on => { $('hailPanel').classList.toggle('on', on); if (on) loadHail(); });
 
 // ---------- hail ----------
-const BANDS = [[2.5, '#a855f7', 'Golf ball+ 2.5in'], [2, '#ef4444', '2in'], [1.5, '#f97316', '1.5in'], [1, '#eab308', '1in'], [0, '#84cc16', 'under 1in']];
-const bandOf = s => BANDS.find(b => s >= b[0]);
-const radiusMi = s => s >= 2.5 ? 6 : s >= 2 ? 5 : s >= 1.5 ? 4 : s >= 1 ? 3 : 2;
-$('hLegend').innerHTML = BANDS.map(b => `<span><span class="dot" style="background:${b[1]}"></span>${b[2]}</span>`).join('');
+const STOPS = [[0.5, [125, 199, 232]], [0.75, [63, 174, 106]], [1, [229, 212, 74]], [1.25, [242, 169, 59]], [1.5, [238, 125, 48]], [1.75, [226, 74, 51]], [2, [204, 42, 74]], [2.5, [163, 31, 168]], [3, [106, 43, 208]], [4, [40, 70, 220]]];
+const sizePct = v => (v - 0.5) / 3.5 * 100;
+function sizeRGB(v) {
+  if (v <= STOPS[0][0]) return STOPS[0][1].join(',');
+  for (let i = 1; i < STOPS.length; i++) {
+    if (v <= STOPS[i][0]) { const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], t = (v - a) / (b - a); return ca.map((x, k) => Math.round(x + (cb[k] - x) * t)).join(','); }
+  }
+  return STOPS[STOPS.length - 1][1].join(',');
+}
+const radMi = v => 1.5 + v * 1.4;
+const fmtSize = v => (v === 0.5 ? '½' : v === 0.75 ? '¾' : String(v)) + ' in';
+const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const SRC = { spc: 'NOAA', lsr: 'NWS', radar: 'Radar' };
+$('sizeBar').style.background = `linear-gradient(90deg, ${STOPS.map(([v, c]) => `rgb(${c.join(',')}) ${sizePct(v)}%`).join(', ')})`;
+$('sizeTicks').innerHTML = [0.5, 1, 2, 3, 4].map(v => `<span style="left:${sizePct(v)}%">${v === 0.5 ? '½"' : v + '"'}</span>`).join('');
+
+let HAIL = [], VISIBLE = [], DAYS = [], dayIdx = 0, dayMode = 'through', playT = null, POLY = null;
+const hailCanvas = document.createElement('canvas');
+hailCanvas.style.cssText = 'position:absolute;pointer-events:none';
+map.createPane('hail'); map.getPane('hail').style.zIndex = 450; map.getPane('hail').style.pointerEvents = 'none';
+const gPoly = L.layerGroup();
+function hideHail() { hailCanvas.style.visibility = 'hidden'; }
+function drawHail() {
+  if (!map.hasLayer(gHail)) return;
+  const sz = map.getSize();
+  hailCanvas.width = sz.x; hailCanvas.height = sz.y;
+  L.DomUtil.setPosition(hailCanvas, map.containerPointToLayerPoint([0, 0]));
+  hailCanvas.style.visibility = 'visible';
+  const ctx = hailCanvas.getContext('2d'), z = map.getZoom();
+  ctx.clearRect(0, 0, sz.x, sz.y);
+  const pts = [];
+  VISIBLE.forEach(r => {
+    const p = map.latLngToContainerPoint([r.lat, r.lon]);
+    const mpp = 156543.03392 * Math.cos(r.lat * Math.PI / 180) / Math.pow(2, z);
+    const rad = Math.max(12, radMi(r.size) * 1609 / mpp);
+    if (p.x < -rad || p.y < -rad || p.x > sz.x + rad || p.y > sz.y + rad) return;
+    const c = sizeRGB(r.size), g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+    g.addColorStop(0, `rgba(${c},.85)`); g.addColorStop(0.55, `rgba(${c},.55)`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
+    pts.push([p, r]);
+  });
+  pts.forEach(([p, r]) => {
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = `rgb(${sizeRGB(r.size)})`; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    if (z >= 11) { ctx.font = '600 13px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.fillStyle = '#fff'; const t = r.size + '"'; ctx.strokeText(t, p.x + 8, p.y + 5); ctx.fillText(t, p.x + 8, p.y + 5); }
+  });
+}
+const HailLayer = L.Layer.extend({
+  onAdd(m) { m.getPane('hail').appendChild(hailCanvas); m.on('moveend zoomend resize', drawHail); m.on('zoomstart', hideHail); m.addLayer(gPoly); drawHail(); },
+  onRemove(m) { hailCanvas.remove(); m.off('moveend zoomend resize', drawHail); m.off('zoomstart', hideHail); m.removeLayer(gPoly); },
+});
+const gHail = new HailLayer();
+$('cHail').onclick = () => {
+  const on = !$('cHail').classList.contains('on');
+  $('cHail').classList.toggle('on', on);
+  on ? map.addLayer(gHail) : map.removeLayer(gHail);
+  $('hailPanel').classList.toggle('on', on);
+  if (on && !HAIL.length) loadHail(); else if (on) drawHail();
+};
+$('hpToggle').onclick = () => { const shut = $('hpBody').style.display !== 'none'; $('hpBody').style.display = shut ? 'none' : ''; $('hpToggle').classList.toggle('shut', shut); };
+$('cSat').onclick = () => {
+  const on = !$('cSat').classList.contains('on');
+  $('cSat').classList.toggle('on', on);
+  if (on) { map.removeLayer(baseOSM); baseSat.addTo(map); baseSat.eachLayer(l => l.bringToBack && l.bringToBack()); } else { map.removeLayer(baseSat); baseOSM.addTo(map); }
+};
+
+function applyHail() {
+  const min = +$('sizeRange').value;
+  $('sizeLbl').textContent = fmtSize(min) + ' and bigger';
+  let list = HAIL.filter(r => r.size >= min);
+  if (DAYS.length > 1) { const d = DAYS[dayIdx]; list = list.filter(r => dayMode === 'day' ? r.date === d : r.date <= d); }
+  VISIBLE = list.sort((a, b) => a.size - b.size);
+  const big = VISIBLE.length ? VISIBLE[VISIBLE.length - 1].size : 0;
+  $('hSum').textContent = VISIBLE.length ? `${VISIBLE.length} report${VISIBLE.length === 1 ? '' : 's'}, biggest ${big} in` : 'No hail this big in this period';
+  gPoly.clearLayers();
+  if (POLY && POLY.features) L.geoJSON(POLY, { filter: f => (+f.properties.size || 0) >= min, style: f => { const c = sizeRGB(+f.properties.size || 1); return { color: `rgb(${c})`, weight: 1, fillColor: `rgb(${c})`, fillOpacity: 0.4 }; } }).addTo(gPoly);
+  scrubLabel(); drawHail();
+}
+function scrubLabel() {
+  if (DAYS.length < 2) return;
+  const d = DAYS[dayIdx], all = dayMode === 'through' && dayIdx === DAYS.length - 1;
+  $('scrubLbl').textContent = dayMode === 'day' ? fmtDay(d) : all ? `All days, ${fmtDay(DAYS[0])} to ${fmtDay(DAYS[DAYS.length - 1])}` : `Up to ${fmtDay(d)}`;
+}
+function stopPlay() { clearInterval(playT); playT = null; $('scrubPlay').textContent = 'Play'; }
+$('sizeRange').oninput = applyHail;
+$('dayRange').oninput = () => { stopPlay(); dayIdx = +$('dayRange').value; applyHail(); };
+$('mThrough').onclick = () => { dayMode = 'through'; $('mThrough').classList.add('on'); $('mDay').classList.remove('on'); applyHail(); };
+$('mDay').onclick = () => { dayMode = 'day'; $('mDay').classList.add('on'); $('mThrough').classList.remove('on'); applyHail(); };
+$('scrubPlay').onclick = () => {
+  if (playT) { stopPlay(); return; }
+  if (dayIdx >= DAYS.length - 1) dayIdx = -1;
+  $('scrubPlay').textContent = 'Pause';
+  playT = setInterval(() => {
+    dayIdx++; $('dayRange').value = dayIdx; applyHail();
+    if (dayIdx >= DAYS.length - 1) stopPlay();
+  }, 700);
+};
 $('hRange').onchange = () => { $('hDay').style.display = $('hRange').value === 'day' ? 'block' : 'none'; if ($('hRange').value !== 'day') loadHail(); };
 $('hDay').onchange = loadHail;
 const iso = d => d.toISOString().slice(0, 10);
 async function loadHail() {
-  gHail.clearLayers(); $('hStatus').textContent = 'Loading hail reports…';
+  stopPlay(); $('hSum').textContent = 'Loading hail reports…'; $('hStatus').textContent = '';
   let from, to = new Date();
   const v = $('hRange').value;
-  if (v === 'day') { if (!$('hDay').value) { $('hStatus').textContent = 'Pick a day.'; return; } from = to = new Date($('hDay').value + 'T12:00:00Z'); }
+  if (v === 'day') { if (!$('hDay').value) { $('hSum').textContent = 'Pick a day.'; return; } from = to = new Date($('hDay').value + 'T12:00:00Z'); }
   else { from = new Date(to.getTime() - (+v) * 86400000); }
   try {
     const d = await j(`/api/swath?from=${iso(from)}&to=${iso(to)}`);
-    d.reports.sort((a, b) => a.size - b.size).forEach(r => {
-      const b = bandOf(r.size);
-      L.circle([r.lat, r.lon], { radius: radiusMi(r.size) * 1609, color: b[1], weight: 1, fillColor: b[1], fillOpacity: 0.3 })
-        .bindPopup(`<b>${r.size}" hail</b><br>${esc(r.date)}${r.place ? '<br>' + esc(r.place) : ''}<br><small>${r.sources.join(' + ')}</small>`).addTo(gHail);
-    });
-    if (d.polygons && d.polygons.features) L.geoJSON(d.polygons, { style: f => { const b = bandOf(+f.properties.size || 1); return { color: b[1], weight: 1, fillColor: b[1], fillOpacity: 0.35 }; } }).addTo(gHail);
-    const src = d.statuses.map(s => `<span style="color:var(--${s.ok ? 'good' : 'danger'})">${GK.icon(s.ok ? 'check' : 'x', 13)}</span> ${s.name}`).join('&nbsp; ');
-    $('hStatus').innerHTML = `${d.reports.length} hail reports. Zones are estimates around each report, not exact swaths.<br>${src}`;
-  } catch (e) { $('hStatus').textContent = 'Could not load: ' + e.message; }
+    HAIL = d.reports; POLY = d.polygons;
+    DAYS = []; for (let t = new Date(iso(from) + 'T12:00:00Z'); iso(t) <= iso(to); t.setUTCDate(t.getUTCDate() + 1)) DAYS.push(iso(t));
+    dayIdx = DAYS.length - 1; dayMode = 'through'; $('mThrough').classList.add('on'); $('mDay').classList.remove('on');
+    $('scrub').style.display = DAYS.length > 1 ? 'block' : 'none';
+    $('dayRange').max = Math.max(0, DAYS.length - 1); $('dayRange').value = dayIdx;
+    const bad = d.statuses.filter(s => !s.ok);
+    $('hStatus').innerHTML = (bad.length ? `<span style="color:var(--danger)">${bad.map(s => esc(s.name)).join(', ')} did not load, so this may undercount.</span> ` : '') + 'Zones are estimates around each report, not exact swaths. Tap a spot for details.';
+    applyHail();
+  } catch (e) { $('hSum').textContent = 'Could not load: ' + e.message; }
 }
+function hailPopup(latlng) {
+  const hits = VISIBLE.filter(r => map.distance(latlng, [r.lat, r.lon]) <= radMi(r.size) * 1609 * 0.7).sort((a, b) => b.size - a.size);
+  if (!hits.length) return false;
+  const r = hits[0];
+  L.popup().setLatLng([r.lat, r.lon]).setContent(`<b style="font-family:var(--display);font-size:18px">${r.size} in hail</b><br>${fmtDay(r.date)}${r.place ? ', ' + esc(r.place) : ''}<br><span style="color:var(--dim);font-size:13px">Reported by ${r.sources.map(x => SRC[x] || x).join(' and ')}${hits.length > 1 ? `<br>${hits.length - 1} more nearby` : ''}</span>`).openOn(map);
+  return true;
+}
+// address search
+let searchMark = null;
+$('searchForm').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(); if (!q) return;
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&viewbox=-112,45.5,-101,36.5&q=${encodeURIComponent(q)}`);
+    const d = await r.json();
+    if (!d.length) { toast('No match. Add the city and state.'); return; }
+    const lat = +d[0].lat, lon = +d[0].lon;
+    map.setView([lat, lon], 17);
+    if (searchMark) searchMark.remove();
+    const near = HAIL.filter(h => map.distance([lat, lon], [h.lat, h.lon]) <= 5 * 1609).sort((a, b) => b.size - a.size);
+    const note = HAIL.length ? (near.length ? `Hail within 5 miles in this period: ${near.length} reports, biggest ${near[0].size} in (${fmtDay(near[0].date)}).` : 'No hail reports within 5 miles in this period.') : '';
+    searchMark = L.marker([lat, lon], { icon: L.divIcon({ className: '', html: `<div style="color:var(--danger);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))">${GK.icon('pin', 34)}</div>`, iconSize: [34, 34], iconAnchor: [17, 32] }) }).addTo(map)
+      .bindPopup(`<b>${esc(d[0].display_name.split(',').slice(0, 3).join(','))}</b>${note ? '<br><span style="font-size:13px;color:var(--dim)">' + note + '</span>' : ''}`).openPopup();
+    $('q').blur();
+  } catch (err) { toast('Search failed. Try again.'); }
+};
 
 // ---------- doors ----------
 async function loadDoors() {
@@ -280,6 +444,7 @@ function redrawDraw() { gDraw.clearLayers(); if (drawPts.length) { L.polygon(dra
 map.on('click', e => {
   if (mode === 'drop') { setMode('idle'); newDoorAt(e.latlng); }
   else if (mode === 'draw') { drawPts.push([e.latlng.lat, e.latlng.lng]); redrawDraw(); }
+  else if (mode === 'idle' && map.hasLayer(gHail)) { hailPopup(e.latlng); }
   else if (mode === 'zone') { zonePt = e.latlng; setMode('idle'); $('zsName').value = ''; $('zoneSheet').classList.add('on'); }
 });
 
@@ -359,7 +524,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (mod
 (async function init() {
   if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { map.setView([p.coords.latitude, p.coords.longitude], 13); L.circleMarker([p.coords.latitude, p.coords.longitude], { radius: 8, color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }).addTo(map); }, () => {}, { timeout: 8000 });
   await loadReps(); loadDoors(); loadTurfs(); loadZones(); loadLeads();
-  if (location.hash === '#hail') $('cHail').click();
+  $('cHail').click();
   setInterval(() => { loadReps(); loadDoors(); }, 30000);
 })();
 </script>
