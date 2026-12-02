@@ -12,7 +12,7 @@
   body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; font-size:16px; display:flex; flex-direction:column; }
   header { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--panel); border-bottom:1px solid var(--border); }
   header a { color:var(--brass); text-decoration:none; font-size:15px; }
-  header b { flex:1; font-size:17px; }
+  header b { flex:1; font-family:var(--display); font-size:20px; font-weight:600; }
   header .mode { font-size:12px; color:var(--muted); }
   #main { flex:1; position:relative; min-height:0; }
   #mapWrap { position:absolute; inset:0; }
@@ -21,12 +21,12 @@
   .screen.on { display:block; }
   nav { display:flex; background:var(--panel); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); }
   nav button { flex:1; background:none; border:none; color:var(--muted); padding:12px 0 10px; font-size:13px; font-weight:600; cursor:pointer; }
-  nav button span { display:block; font-size:22px; }
+  nav button span { display:flex; justify-content:center; margin-bottom:2px; }
   nav button.on { color:var(--brass); }
   .chips { position:absolute; top:8px; left:8px; right:8px; z-index:700; display:flex; gap:6px; flex-wrap:wrap; pointer-events:none; }
   .chip { pointer-events:auto; background:rgba(19,28,46,.95); color:var(--text); border:1px solid var(--border); border-radius:20px; padding:9px 13px; font-size:14px; font-weight:600; cursor:pointer; }
   .chip.on { background:var(--blue); border-color:var(--blue); }
-  .fab { position:absolute; right:12px; bottom:14px; z-index:700; background:var(--green); color:#042a0f; border:none; border-radius:30px; padding:16px 20px; font-size:17px; font-weight:800; box-shadow:0 4px 14px rgba(0,0,0,.5); cursor:pointer; }
+  .fab { position:absolute; right:12px; bottom:14px; z-index:700; display:flex; align-items:center; gap:8px; background:var(--primary); color:var(--on-primary); border:none; border-radius:12px; padding:15px 18px; font-size:16px; font-weight:600; box-shadow:0 2px 10px rgba(0,0,0,.35); cursor:pointer; }
   .panel { position:absolute; left:8px; right:8px; bottom:76px; z-index:700; background:rgba(19,28,46,.97); border:1px solid var(--border); border-radius:14px; padding:12px; display:none; }
   .panel.on { display:block; }
   .panel h4 { margin:0 0 8px; font-size:15px; }
@@ -56,17 +56,22 @@
   .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:90px; background:var(--text); color:var(--bg); padding:12px 18px; border-radius:10px; z-index:3000; max-width:90vw; display:none; }
   .due { border-left:5px solid var(--red); }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css">
+<script src="/gk.js"></script>
 </head>
 <body>
-<header><a href="/">&larr; Home</a><b>Door map</b><span class="mode" id="modeLbl"></span></header>
+<header><a href="/" style="display:flex;align-items:center;gap:4px;font-weight:600;font-size:15px"><i class="ic" data-i="back" data-s="18"></i> Home</a><b>Door map</b><span class="mode" id="modeLbl"></span></header>
 <div id="main">
   <div id="mapWrap">
     <div id="map"></div>
     <div class="chips">
-      <button class="chip" id="cHail">🧊 Hail</button>
-      <button class="chip on" id="cDoors">🚪 Doors</button>
-      <button class="chip on" id="cTurf">🗺 Turfs</button>
-      <button class="chip on" id="cReps">👷 Reps</button>
+      <button class="chip" id="cHail"><i class="ic" data-i="hail" data-s="18"></i> Hail</button>
+      <button class="chip on" id="cDoors"><i class="ic" data-i="door" data-s="18"></i> Doors</button>
+      <button class="chip on" id="cTurf"><i class="ic" data-i="map" data-s="18"></i> Turfs</button>
+      <button class="chip on" id="cReps"><i class="ic" data-i="user" data-s="18"></i> Reps</button>
     </div>
     <div class="banner" id="banner"><span id="bannerTxt"></span><span><button id="bGps">My location</button> <button id="bUndo" style="display:none">Undo</button> <button id="bDone" style="display:none">Finish</button> <button id="bCancel">Cancel</button></span></div>
     <div class="panel" id="hailPanel">
@@ -77,7 +82,7 @@
       <div class="meta" id="hStatus" style="margin-top:6px">Loading…</div>
       <div class="legend" id="hLegend"></div>
     </div>
-    <button class="fab" id="fab">＋ Door</button>
+    <button class="fab" id="fab"><i class="ic" data-i="plus" data-s="20"></i> Add door</button>
   </div>
 
   <div class="screen" id="scLeads">
@@ -89,22 +94,22 @@
   <div class="screen" id="scTurf">
     <h3 style="margin:0 0 4px">Turf</h3>
     <div class="meta" style="margin-bottom:10px">Draw an area on the map, then give it to a rep.</div>
-    <button class="btn" style="width:100%" onclick="startDraw()">✏️ Draw a new turf</button>
+    <button class="btn" style="width:100%;display:flex;gap:8px;align-items:center;justify-content:center" onclick="startDraw()"><i class="ic" data-i="pen" data-s="18"></i> Draw a new turf</button>
     <div id="turfList" style="margin-top:12px"></div>
   </div>
 
   <div class="screen" id="scAlerts">
     <h3 style="margin:0 0 4px">Hail alerts</h3>
     <div class="meta" style="margin-bottom:10px">Pick an area. You get an email when new hail is reported or seen on radar inside it.</div>
-    <button class="btn" style="width:100%" onclick="startZone()">📍 Add an alert area</button>
+    <button class="btn" style="width:100%;display:flex;gap:8px;align-items:center;justify-content:center" onclick="startZone()"><i class="ic" data-i="pin" data-s="18"></i> Add an alert area</button>
     <div id="zoneList" style="margin-top:12px"></div>
   </div>
 </div>
 <nav>
-  <button class="on" data-t="map"><span>🗺</span>Map</button>
-  <button data-t="Leads"><span>📋</span>Leads</button>
-  <button data-t="Turf"><span>✏️</span>Turf</button>
-  <button data-t="Alerts"><span>🔔</span>Alerts</button>
+  <button class="on" data-t="map"><span><i class="ic" data-i="map" data-s="24"></i></span>Map</button>
+  <button data-t="Leads"><span><i class="ic" data-i="list" data-s="24"></i></span>Leads</button>
+  <button data-t="Turf"><span><i class="ic" data-i="pen" data-s="24"></i></span>Turf</button>
+  <button data-t="Alerts"><span><i class="ic" data-i="bell" data-s="24"></i></span>Alerts</button>
 </nav>
 
 <div class="sheet" id="doorSheet">
@@ -187,7 +192,7 @@ async function loadHail() {
         .bindPopup(`<b>${r.size}" hail</b><br>${esc(r.date)}${r.place ? '<br>' + esc(r.place) : ''}<br><small>${r.sources.join(' + ')}</small>`).addTo(gHail);
     });
     if (d.polygons && d.polygons.features) L.geoJSON(d.polygons, { style: f => { const b = bandOf(+f.properties.size || 1); return { color: b[1], weight: 1, fillColor: b[1], fillOpacity: 0.35 }; } }).addTo(gHail);
-    const src = d.statuses.map(s => (s.ok ? '✓ ' : '✗ ') + s.name).join(' · ');
+    const src = d.statuses.map(s => `<span style="color:var(--${s.ok ? 'good' : 'danger'})">${GK.icon(s.ok ? 'check' : 'x', 13)}</span> ${s.name}`).join('&nbsp; ');
     $('hStatus').innerHTML = `${d.reports.length} hail reports. Zones are estimates around each report, not exact swaths.<br>${src}`;
   } catch (e) { $('hStatus').textContent = 'Could not load: ' + e.message; }
 }
@@ -285,7 +290,7 @@ async function loadReps() {
   gReps.clearLayers();
   REPS.filter(r => r.lat && r.lon).forEach(r => {
     const mins = r.location_updated_at ? Math.round((Date.now() - new Date(r.location_updated_at)) / 60000) : null;
-    L.marker([r.lat, r.lon], { icon: L.divIcon({ className: '', html: `<div style="background:#0b1220;color:#fff;border:2px solid #38bdf8;border-radius:14px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap">👷 ${esc(r.name.split(' ')[0])}</div>`, iconAnchor: [20, 12] }) })
+    L.marker([r.lat, r.lon], { icon: L.divIcon({ className: '', html: `<div style="background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600;white-space:nowrap">${esc(r.name.split(' ')[0])}</div>`, iconAnchor: [20, 12] }) })
       .bindPopup(`<b>${esc(r.name)}</b><br>${mins != null ? mins + ' min ago' : ''}<br>Doors ${r.doors_knocked} · Appts ${r.appointments_set}`).addTo(gReps);
   });
 }

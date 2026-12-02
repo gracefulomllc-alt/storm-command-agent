@@ -1,0 +1,69 @@
+/* Good Knight shared design system. Load last in <head>. */
+:root {
+  color-scheme: light dark;
+  --bg:#EDF0F4; --surface:#FFFFFF; --surface-2:#E4E9EF; --line:#CBD3DD;
+  --ink:#141A21; --dim:#56626F; --brass:#8A6C09; --brass-fill:#C9A227; --on-brass:#17140A;
+  --primary:#1F3A5F; --on-primary:#FFFFFF;
+  --good:#2A7750; --danger:#B03F27; --amber:#B7791F; --info:#2F5D9E;
+  --display:'Zilla Slab',Georgia,'Times New Roman',serif;
+  --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  /* names the older pages already use */
+  --panel:var(--surface); --panel2:var(--surface-2); --border:var(--line); --text:var(--ink); --muted:var(--dim);
+  --blue:var(--primary); --green:var(--good); --red:var(--danger); --high:var(--danger); --mid:var(--amber); --low:#6B7785;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#10151A; --surface:#1A2128; --surface-2:#232C35; --line:#2F3A46;
+    --ink:#E8ECF0; --dim:#9AA6B2; --brass:#D6B031; --brass-fill:#C9A227;
+    --primary:#3F6FB5; --good:#3F9B70; --danger:#D4553C; --amber:#D9902F; --info:#6C9AE0;
+  }
+}
+html { -webkit-text-size-adjust:100%; }
+body { font-family:var(--body); font-size:16px; line-height:1.5; background:var(--bg); color:var(--ink); }
+h1,h2,h3,h4 { font-family:var(--display); font-weight:600; letter-spacing:0; text-transform:none; color:var(--ink); }
+h1 { font-size:28px; line-height:1.15; }
+h2 { font-size:19px; line-height:1.25; }
+h3 { font-size:18px; }
+a { color:var(--brass); }
+:focus-visible { outline:2px solid var(--brass-fill); outline-offset:2px; }
+.ic { display:inline-flex; vertical-align:middle; }
+.ic-svg { display:block; }
+
+/* surfaces */
+.card, .rep-card, .strip, .panel, .sheet { background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:none; color:var(--ink); }
+.sheet { border-radius:14px 14px 0 0; border-top:3px solid var(--brass-fill); }
+.panel { background:var(--surface); }
+.meta, .sub, .date, .src, .hint, .barlabels { color:var(--dim); }
+
+/* controls */
+button, .btn, .go-btn, .btn-primary, .qbtn, .chip, .st { font-family:var(--body); }
+.btn, .go-btn, .btn-primary { background:var(--primary); color:var(--on-primary); border:1px solid transparent; border-radius:8px; font-weight:600; letter-spacing:0; }
+.btn.ghost, .btn.secondary { background:transparent; color:var(--ink); border:1px solid var(--line); }
+.btn.red { background:var(--danger); color:#fff; }
+input, select, textarea { font-family:var(--body); background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; }
+input:focus, select:focus, textarea:focus { outline:2px solid var(--brass-fill); outline-offset:0; border-color:var(--brass-fill); }
+label { color:var(--dim); font-weight:500; }
+.chip { background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.18); display:inline-flex; align-items:center; gap:7px; }
+.chip.on { background:var(--primary); color:var(--on-primary); border-color:var(--primary); }
+.qbtn { background:var(--surface-2); color:var(--ink); border:1px solid var(--line); border-radius:8px; }
+.qbtn:active, .qbtn:hover { border-color:var(--brass-fill); }
+.st { background:var(--surface-2); color:var(--ink); border-radius:8px; }
+
+/* status pills and badges: sentence case */
+.pill, .rep-status, .verdict, .badge, .source-tag { text-transform:none; letter-spacing:0; font-weight:600; border-radius:6px; }
+.pill.decision, .verdict.skip { background:var(--danger); color:#fff; }
+.pill.warning, .verdict.maybe, .badge.maybe, .rep-status.on_site { background:var(--amber); color:#1A1300; }
+.pill.coach { background:var(--brass-fill); color:var(--on-brass); }
+.pill.ok, .pill.nodata, .pill.ramping, .rep-status.idle { background:var(--surface-2); color:var(--dim); }
+.pill.great, .verdict.go, .badge.go, .rep-status.done { background:var(--good); color:#fff; }
+.rep-status.dispatched { background:var(--primary); color:#fff; }
+.score-badge { border-radius:6px; font-family:var(--display); }
+
+/* navigation */
+nav { background:var(--surface); border-color:var(--line); }
+nav button { font-family:var(--body); }
+header { background:var(--surface) !important; border-color:var(--line); }
+.toast { background:var(--ink); color:var(--bg); border-radius:8px; }
+.bar { background:var(--surface-2); }
+
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }

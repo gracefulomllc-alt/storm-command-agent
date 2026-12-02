@@ -16,7 +16,7 @@
   .btn-primary { background:var(--blue); color:#fff; }
   .status-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
   .status-btn { background:var(--panel); border:1px solid var(--border); color:var(--text); padding:16px 10px; }
-  .status-btn.active { background:var(--green); color:#04150a; border-color:var(--green); }
+  .status-btn.active { background:var(--green); color:#fff; border-color:var(--green); }
   .counter-row { display:flex; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:10px; }
   .counter-row .count { font-size:28px; font-weight:800; }
   .counter-row button { width:auto; padding:10px 18px; margin:0; background:var(--blue); color:#fff; }
@@ -27,11 +27,16 @@
   #assignedBox .label { font-size:11px; text-transform:uppercase; color:var(--muted); }
   #assignedBox .addr { font-size:16px; font-weight:700; margin-top:4px; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css">
+<script src="/gk.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <h1>⚡ Storm Command</h1>
-  <div class="sub">Rep check-in — Good Knight Roofing</div>
+  <h1 style="display:flex;align-items:center;gap:10px;color:var(--ink)"><span style="color:var(--brass)"><i class="ic" data-i="shield" data-s="26"></i></span>Good Knight Roofing</h1>
+  <div class="sub">Rep check-in</div>
 
   <div id="loginView">
     <select id="repSelect"><option value="">Select your name…</option></select>
@@ -40,10 +45,10 @@
   </div>
 
   <div id="mainView" class="hidden">
-    <a href="/map.html" class="btn-primary" style="display:block;text-align:center;text-decoration:none;margin-bottom:14px;font-size:18px;padding:16px">🚪 Open door map</a>
+    <a href="/map.html" class="btn-primary" style="display:flex;gap:10px;align-items:center;justify-content:center;text-decoration:none;margin-bottom:14px;font-size:17px;padding:16px"><i class="ic" data-i="door" data-s="22"></i> Open door map</a>
     <div id="clockBox" style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px">
       <div style="font-size:11px;text-transform:uppercase;color:var(--muted)">Time clock</div>
-      <div id="clockStatus" style="font-size:18px;font-weight:700;margin:4px 0">Loading…</div>
+      <div id="clockStatus" style="font-size:19px;font-weight:600;margin:4px 0;display:flex;align-items:center;gap:8px">Loading…</div>
       <div id="clockSub" style="color:var(--muted);font-size:13px;margin-bottom:10px"></div>
       <input id="jobSite" type="text" placeholder="Job site / address (optional)" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--border);background:#0f1829;color:var(--text);font-size:16px;margin-bottom:10px">
       <button id="clockBtn" class="btn-primary" style="width:100%;font-size:20px;padding:18px" onclick="clockPunch()">Clock In</button>
@@ -55,10 +60,10 @@
     </div>
 
     <div class="status-grid">
-      <button class="status-btn" data-status="dispatched" onclick="setStatus('dispatched')">🚗 Dispatched</button>
-      <button class="status-btn" data-status="on_site" onclick="setStatus('on_site')">🏠 On Site</button>
-      <button class="status-btn" data-status="done" onclick="setStatus('done')">✅ Done</button>
-      <button class="status-btn" data-status="idle" onclick="setStatus('idle')">⏸ Idle</button>
+      <button class="status-btn" data-status="dispatched" onclick="setStatus('dispatched')"><i class="ic" data-i="truck" data-s="20"></i> Dispatched</button>
+      <button class="status-btn" data-status="on_site" onclick="setStatus('on_site')"><i class="ic" data-i="home" data-s="20"></i> On site</button>
+      <button class="status-btn" data-status="done" onclick="setStatus('done')"><i class="ic" data-i="check" data-s="20"></i> Done</button>
+      <button class="status-btn" data-status="idle" onclick="setStatus('idle')"><i class="ic" data-i="pause" data-s="20"></i> Idle</button>
     </div>
 
     <div class="counter-row">
@@ -125,7 +130,7 @@ async function clockCall(action, extra) {
 function drawClock() {
   const s = clockState; if (!s) return;
   const open = s.open;
-  document.getElementById('clockStatus').textContent = open ? (open.onBreak ? '☕ On unpaid break' : '🟢 Clocked in') : '⚪ Clocked out';
+  document.getElementById('clockStatus').innerHTML = open ? (open.onBreak ? GK.icon('coffee',20) + ' On unpaid break' : '<span style="color:var(--good)">' + GK.icon('clock',20) + '</span> Clocked in') : '<span style="color:var(--dim)">' + GK.icon('clock',20) + '</span> Clocked out';
   document.getElementById('clockSub').textContent = (open ? 'Since ' + new Date(open.since).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · ' : '') + `Today ${fmtHM(s.todayMinutes)} · This week ${fmtHM(s.weekMinutes)}`;
   const b = document.getElementById('clockBtn');
   b.textContent = open ? 'Clock Out' : 'Clock In';

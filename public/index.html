@@ -5,78 +5,94 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <title>Good Knight — Today</title>
 <style>
-  :root { --bg:#0b1220; --panel:#131c2e; --border:#233049; --text:#e8edf6; --muted:#8a99b5; --brass:#d6b031; --blue:#2563eb; --green:#22c55e; --red:#ef4444; }
-  * { box-sizing: border-box; }
-  body { font-size:17px; margin:0; background:var(--bg); color:var(--text); font-family: system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; padding: 20px 16px 60px; }
-  .wrap { max-width: 860px; margin: 0 auto; }
-  h1 { font-size: 28px; margin: 6px 0 2px; }
-  .date { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
-  .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 26px; }
-  a.tile { display:flex; flex-direction:column; justify-content:space-between; min-height: 190px; padding: 20px; border-radius: 14px; background: var(--panel); border:1px solid var(--border); color:var(--text); text-decoration:none; transition: transform .1s, border-color .1s; }
-  a.tile:hover, a.tile:focus-visible { border-color: var(--brass); transform: translateY(-2px); outline: none; }
-  .tile .icon { font-size: 34px; }
-  .tile .label { font-size: 26px; font-weight: 700; margin-top: 8px; }
-  .tile .head { font-size: 17px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
-  .tile .head b { color: var(--text); }
-  .tile.storm { border-left: 5px solid var(--red); }
-  .tile.nums { border-left: 5px solid var(--green); }
-  .tile.team { border-left: 5px solid var(--blue); }
-  .tile.desk { border-left: 5px solid var(--brass); }
-  h2 { font-size: 16px; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 10px; }
-  .strip { background: var(--panel); border:1px solid var(--border); border-radius: 12px; padding: 4px 16px; }
-  .strip a { display:flex; gap: 12px; align-items:flex-start; padding: 16px 0; border-top: 1px solid var(--border); color: var(--text); text-decoration:none; font-size: 17px; }
-  .strip a:first-child { border-top: none; }
-  .strip .dot { flex:none; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--muted); }
-  .dot.go { background: var(--red); } .dot.ok { background: var(--green); } .dot.todo { background: var(--brass); }
-  .strip small { display:block; color: var(--muted); font-size: 14px; margin-top: 2px; }
-  .card { background: var(--panel); border:1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 18px; }
-  .card h3 { margin: 0 0 8px; font-size: 19px; }
-  .spot { padding: 12px 0; border-top: 1px solid var(--border); }
-  .spot:first-of-type { border-top: none; }
-  .spot .addr { font-size: 17px; font-weight: 600; }
-  .spot .why { color: var(--muted); font-size: 14px; margin-top: 3px; }
-  .badge { display:inline-block; min-width: 44px; text-align:center; padding: 3px 8px; border-radius: 8px; font-weight: 800; margin-right: 8px; }
-  .badge.go { background: var(--green); color:#042a0f; } .badge.maybe { background: var(--brass); color:#1a1300; }
-  .assign { font-size: 14px; color: var(--muted); padding: 4px 0; }
-  .qbtn { display:block; width:100%; text-align:left; background: #0f1829; color: var(--text); border:1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 16px; margin-top: 8px; cursor:pointer; }
-  .qbtn:active { border-color: var(--brass); }
-  .go-btn { width:100%; margin-top: 12px; padding: 15px; font-size: 16px; font-weight: 700; border:none; border-radius: 10px; background: var(--blue); color:#fff; cursor:pointer; }
-  .src { font-size: 12px; color: var(--muted); margin-top: 10px; }
-  .foot { text-align:center; margin-top: 24px; font-size: 13px; }
-  .foot a { color: var(--muted); margin: 0 10px; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:0 16px 64px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:10px; padding:22px 0 4px; color:var(--brass); }
+  .brand span { font-family:var(--display); font-size:15px; font-weight:600; color:var(--dim); }
+  h1 { margin:0; font-size:32px; }
+  .date { color:var(--dim); font-size:15px; margin:4px 0 22px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  a.tile { display:flex; flex-direction:column; justify-content:space-between; gap:14px; min-height:168px; padding:16px; border-radius:10px; background:var(--surface); border:1px solid var(--line); color:var(--ink); text-decoration:none; }
+  a.tile:hover, a.tile:focus-visible { border-color:var(--brass-fill); }
+  .tile .icon { display:grid; place-items:center; width:44px; height:44px; border-radius:10px; background:var(--surface-2); color:var(--brass); }
+  .tile .label { font-family:var(--display); font-size:23px; font-weight:600; margin-top:12px; line-height:1.1; }
+  .tile .head { font-size:16px; color:var(--dim); line-height:1.35; }
+  .tile .head b { color:var(--ink); font-weight:600; }
+  .tile.storm .icon { color:var(--danger); } .tile.nums .icon { color:var(--good); } .tile.team .icon { color:var(--info); }
+  .links { background:var(--surface); border:1px solid var(--line); border-radius:10px; margin-bottom:26px; }
+  .links a { display:flex; align-items:center; gap:14px; padding:15px 16px; color:var(--ink); text-decoration:none; border-top:1px solid var(--line); }
+  .links a:first-child { border-top:none; }
+  .links a:hover { background:var(--surface-2); }
+  .links .ic { color:var(--brass); }
+  .links b { display:block; font-size:17px; font-weight:600; }
+  .links small { display:block; color:var(--dim); font-size:14px; margin-top:1px; }
+  .links .chev { margin-left:auto; color:var(--dim); }
+  h2.sec { font-size:18px; margin:0 0 10px; }
+  .strip { padding:2px 16px; margin-bottom:8px; }
+  .strip a { display:flex; gap:12px; align-items:flex-start; padding:14px 0; border-top:1px solid var(--line); color:var(--ink); text-decoration:none; font-size:16px; }
+  .strip a:first-child { border-top:none; }
+  .strip .dot { flex:none; width:10px; height:10px; border-radius:50%; margin-top:7px; background:var(--dim); }
+  .dot.go { background:var(--danger); } .dot.ok { background:var(--good); } .dot.todo { background:var(--brass-fill); }
+  .strip small { display:block; color:var(--dim); font-size:14px; margin-top:2px; }
+  .card { padding:16px; margin-bottom:16px; }
+  .card h3 { margin:0 0 6px; font-size:20px; }
+  .why { color:var(--dim); font-size:14px; }
+  .spot { padding:12px 0; border-top:1px solid var(--line); }
+  .spot:first-of-type { border-top:none; }
+  .spot .addr { font-size:17px; font-weight:600; }
+  .spot .why { margin-top:3px; }
+  .badge { display:inline-block; min-width:48px; text-align:center; padding:2px 8px; margin-right:8px; font-family:var(--display); font-size:17px; }
+  .assign { font-size:15px; color:var(--dim); padding:3px 0; }
+  .qbtn { display:block; width:100%; text-align:left; padding:14px; font-size:16px; margin-top:8px; cursor:pointer; }
+  .go-btn { width:100%; margin-top:14px; padding:15px; font-size:16px; cursor:pointer; }
+  .src { font-size:13px; margin-top:12px; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; }
+  .src .ok { color:var(--good); } .src .bad { color:var(--danger); }
+  .src .ic-svg { display:inline-block; vertical-align:-2px; margin-right:3px; }
+  .foot { text-align:center; margin-top:24px; font-size:14px; }
+  .foot a { color:var(--dim); margin:0 10px; }
+  @media (min-width:640px) { .tiles { grid-template-columns:repeat(4,1fr); } a.tile { min-height:190px; } }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css">
+<script src="/gk.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <h1>Good Knight Command</h1>
+  <div class="brand"><i class="ic" data-i="shield" data-s="26"></i><span>Good Knight Roofing</span></div>
+  <h1>Today</h1>
   <div class="date" id="date"></div>
 
   <div class="tiles">
     <a class="tile storm" href="/storms.html">
-      <div><div class="icon">⛈️</div><div class="label">Storms</div></div>
+      <div><div class="icon"><i class="ic" data-i="storm" data-s="24"></i></div><div class="label">Storms</div></div>
       <div class="head" id="hStorm">Loading…</div>
     </a>
     <a class="tile nums" href="/desk.html#today">
-      <div><div class="icon">📊</div><div class="label">Check numbers</div></div>
+      <div><div class="icon"><i class="ic" data-i="chart" data-s="24"></i></div><div class="label">Check numbers</div></div>
       <div class="head" id="hNums">Loading…</div>
     </a>
     <a class="tile team" href="/team.html">
-      <div><div class="icon">👥</div><div class="label">My team</div></div>
+      <div><div class="icon"><i class="ic" data-i="team" data-s="24"></i></div><div class="label">My team</div></div>
       <div class="head" id="hTeam">Loading…</div>
     </a>
     <a class="tile desk" href="/desk.html#checklist">
-      <div><div class="icon">🗂️</div><div class="label">Manager Desk</div></div>
+      <div><div class="icon"><i class="ic" data-i="desk" data-s="24"></i></div><div class="label">Manager Desk</div></div>
       <div class="head" id="hDesk">Loading…</div>
     </a>
   </div>
 
-  <a class="tile" href="/map.html" style="min-height:0;flex-direction:row;align-items:center;gap:14px;margin-bottom:12px;padding:16px 20px"><span class="icon" style="font-size:28px">🚪</span><span><b style="font-size:19px">Door map</b><div class="head" style="margin-top:2px">Hail zones, door pins, turfs, leads, rep trails and hail alerts.</div></span></a>
-  <a class="tile" href="/storms.html#history" style="min-height:0;flex-direction:row;align-items:center;gap:14px;margin-bottom:26px;padding:16px 20px"><span class="icon" style="font-size:28px">🕘</span><span><b style="font-size:19px">Check a past storm</b><div class="head" style="margin-top:2px">Is an area worth sending the team? Pick dates and circle it.</div></span></a>
+  <div class="links">
+    <a href="/map.html"><i class="ic" data-i="door" data-s="24"></i><span><b>Door map</b><small>Hail zones, door pins, turfs and leads</small></span><span class="chev"><i class="ic" data-i="chev" data-s="20"></i></span></a>
+    <a href="/storms.html#history"><i class="ic" data-i="history" data-s="24"></i><span><b>Check a past storm</b><small>Is an area worth sending the team?</small></span><span class="chev"><i class="ic" data-i="chev" data-s="20"></i></span></a>
+  </div>
 
   <div class="card" id="qCard" style="display:none"></div>
   <div class="card" id="planCard"><h3>Best spots to send the team</h3><div class="why" style="color:var(--muted)">Checking storm sources…</div></div>
 
-  <h2>Today</h2>
+  <h2 class="sec">Needs your attention</h2>
   <div class="strip" id="strip"><a href="#"><span class="dot"></span><span>Loading…</span></a></div>
 
   <div class="foot"><a href="/rep.html">Rep check-in page</a></div>
@@ -155,17 +171,17 @@ async function loadPlan() {
     PLAN = await j('/api/plan?days=14');
   } catch (e) { card.innerHTML = '<h3>Best spots to send the team</h3><div class="why" style="color:var(--muted)">Could not check storm sources right now.</div>'; return; }
   const spots = PLAN.spots || [];
-  const src = (PLAN.statuses || []).map(s => `${s.ok ? '✓' : '✗'} ${esc(s.name)}`).join(' · ');
+  const src = (PLAN.statuses || []).map(s => `<span class="${s.ok ? 'ok' : 'bad'}">${GK.icon(s.ok ? 'check' : 'x', 14)}${esc(s.name)}</span>`).join('');
   let html = '<h3>Best spots to send the team</h3>';
   if (!spots.length) html += '<div class="why" style="color:var(--muted)">Nothing worth chasing in the last 14 days. Skip the drive and work referrals or old leads.</div>';
   html += spots.slice(0, 3).map(s => `<div class="spot"><div class="addr"><span class="badge ${s.verdict}">${s.score}/10</span>${esc(s.address)}</div><div class="why">${s.maxHail}" hail · ${s.count} report${s.count === 1 ? '' : 's'} · checked by ${s.venues.map(esc).join(' + ')}</div></div>`).join('');
   if (PLAN.assignments && PLAN.assignments.length) {
-    html += '<div style="margin-top:10px"><b>Suggested plan</b></div>' + PLAN.assignments.map(a => `<div class="assign">${esc(a.name)} → ${esc(a.address)}</div>`).join('');
+    html += '<div style="margin-top:10px"><b>Suggested plan</b></div>' + PLAN.assignments.map(a => `<div class="assign">${esc(a.name)} to ${esc(a.address)}</div>`).join('');
     html += '<button class="go-btn" onclick="approvePlan()">Approve and send reps</button>';
   } else if (spots.length) {
     html += '<div class="src">No reps on the roster yet, so nobody to assign. Add reps once hiring starts.</div>';
   }
-  html += `<div class="src">Sources: ${src}</div>`;
+  html += `<div class="src">${src}</div>`;
   card.innerHTML = html;
 }
 async function approvePlan() {

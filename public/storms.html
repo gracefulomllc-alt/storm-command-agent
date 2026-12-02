@@ -30,7 +30,7 @@
     justify-content: space-between;
     padding: 14px 20px;
     border-bottom: 1px solid var(--border);
-    background: linear-gradient(180deg, #0f1830, #0b1220);
+    background: linear-gradient(180deg, var(--surface), var(--bg));
   }
   header h1 { font-size: 18px; margin: 0; }
   header .sub { color: var(--muted); font-size: 12px; }
@@ -38,8 +38,8 @@
   .goal-bars { display: flex; gap: 18px; }
   .goal-bar { width: 160px; }
   .goal-bar .label { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 3px; }
-  .goal-bar .track { height: 6px; background: #1c2840; border-radius: 4px; overflow: hidden; }
-  .goal-bar .fill { height: 100%; background: linear-gradient(90deg, #2563eb, #22c55e); }
+  .goal-bar .track { height: 6px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+  .goal-bar .fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--good)); }
   main {
     display: grid;
     grid-template-columns: minmax(340px, 420px) 1fr;
@@ -61,13 +61,13 @@
   .rep-card .name-row { display: flex; justify-content: space-between; align-items: center; }
   .rep-card .name { font-weight: 700; }
   .rep-status { font-size: 11px; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; }
-  .rep-status.idle { background: #27344a; color: var(--muted); }
-  .rep-status.dispatched { background: #1d4ed8; color: #fff; }
-  .rep-status.on_site { background: #f59e0b; color: #1a1300; }
-  .rep-status.done { background: #22c55e; color: #042a0f; }
+  .rep-status.idle { background: var(--surface-2); color: var(--muted); }
+  .rep-status.dispatched { background: var(--primary); color: #fff; }
+  .rep-status.on_site { background: var(--amber); color: #1a1300; }
+  .rep-status.done { background: var(--good); color: #fff; }
   .rep-card .addr { font-size: 12px; color: var(--muted); margin: 6px 0; }
   .rep-card .stats { font-size: 12px; color: var(--muted); display: flex; gap: 14px; }
-  .rep-card .stale { color: #ef4444; }
+  .rep-card .stale { color: var(--danger); }
   .card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -107,7 +107,7 @@
     text-decoration: none;
     display: inline-block;
   }
-  .btn.secondary { background: #27344a; }
+  .btn.secondary { background: var(--surface-2); }
   .source-tag {
     font-size: 10px;
     text-transform: uppercase;
@@ -127,7 +127,7 @@
   }
 
   .hist label { display:block; font-size:12px; color: var(--muted); margin: 10px 0 4px; }
-  .hist select, .hist input { width:100%; background:#0b1220; color: var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:16px; }
+  .hist select, .hist input { width:100%; background:var(--bg); color: var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:16px; }
   .hist input[type=range] { padding:0; }
   .hist .hint { font-size:12px; color: var(--muted); margin-top:8px; }
   .hist .go-btn { width:100%; margin-top:14px; padding:14px; font-size:15px; }
@@ -136,7 +136,7 @@
   .big-score .num { font-size:44px; font-weight:800; line-height:1; }
   .big-score .of { font-size:16px; color: var(--muted); }
   .verdict { display:inline-block; padding:4px 12px; border-radius:12px; font-weight:700; font-size:13px; text-transform:uppercase; }
-  .verdict.go { background:#22c55e; color:#042a0f; } .verdict.maybe { background:#f59e0b; color:#1a1300; } .verdict.skip { background:#ef4444; color:#fff; }
+  .verdict.go { background:var(--good); color:#fff; } .verdict.maybe { background:var(--amber); color:#1a1300; } .verdict.skip { background:var(--danger); color:#fff; }
   .hist-result ul { padding-left: 18px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
   .hist-result li { margin-bottom: 6px; }
   .hist-result .pct { font-size:15px; margin-top:6px; }
@@ -154,11 +154,16 @@
     .map-controls button { padding: 10px 12px; font-size: 13px; }
   }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css">
+<script src="/gk.js"></script>
 </head>
 <body>
 <header>
   <div>
-    <h1>⚡ Storm Command</h1>
+    <h1 style="display:flex;align-items:center;gap:8px"><span style="color:var(--brass)"><i class="ic" data-i="storm" data-s="24"></i></span>Storms</h1>
     <div class="sub">Good Knight Roofing — Northern Colorado / Wyoming</div>
   </div>
   <div class="goal-bars">
@@ -173,16 +178,16 @@
   </div>
   <div style="display:flex; align-items:center; gap:12px;">
     <span id="status">Loading…</span>
-    <a class="refresh-btn" href="/" style="text-decoration:none;">⌂ Home</a>
+    <a class="refresh-btn" href="/" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px"><i class="ic" data-i="back" data-s="18"></i> Home</a>
         <button class="refresh-btn" onclick="load(true)">Refresh</button>
   </div>
 </header>
 <main>
   <div id="cards">
     <div class="pane-tabs">
-      <button id="tabStorms" class="active" onclick="switchPane('storms')">⚡ Storms</button>
-      <button id="tabTeam" onclick="switchPane('team')">👥 Team</button>
-      <button id="tabHistory" onclick="switchPane('history')">🕘 Past storms</button>
+      <button id="tabStorms" class="active" onclick="switchPane('storms')"><i class="ic" data-i="storm" data-s="16"></i> Storms</button>
+      <button id="tabTeam" onclick="switchPane('team')"><i class="ic" data-i="team" data-s="16"></i> Team</button>
+      <button id="tabHistory" onclick="switchPane('history')"><i class="ic" data-i="history" data-s="16"></i> Past storms</button>
     </div>
     <div id="stormsPane"><div id="empty">Loading storms…</div></div>
     <div id="teamPane" class="hidden"><div id="teamEmpty">Loading team…</div></div>
@@ -220,9 +225,9 @@ let markers = [];
 
 function sourceLabel(src) {
   return {
-    'confirmed-spotter': '✅ Confirmed hail report',
-    'tracked-cell': '📍 NWS-tracked storm position',
-    'polygon-estimate': '🔵 Estimated storm center',
+    'confirmed-spotter': GK.icon('check',14) + ' Confirmed hail report',
+    'tracked-cell': GK.icon('pin',14) + ' NWS-tracked storm position',
+    'polygon-estimate': GK.icon('target',14) + ' Estimated storm center',
   }[src] || 'Unknown';
 }
 
@@ -247,7 +252,7 @@ function render(storms) {
         <div class="score-badge ${s.claim.tier}">${s.claim.score}</div>
         <div class="tier-label">${s.claim.tierLabel} · ${s.region === 'primary' ? 'Home turf' : 'Corridor'}</div>
       </div>
-      <div class="heart-addr">🎯 ${s.startAddress}</div>
+      <div class="heart-addr">${s.startAddress}</div>
       <div class="source-tag">${sourceLabel(s.targetSource)}</div>
       <div class="meta">${s.counties}${s.size ? ` · ${s.size}" hail` : ''}${s.windMph ? ` · ${s.windMph} mph wind` : ''} · top factor: ${s.claim.topFactor}</div>
       <div class="btn-row">
@@ -333,9 +338,9 @@ function renderTeam(reps) {
       </div>
       <div class="addr">${r.assigned_address || 'No turf assigned'}</div>
       <div class="stats">
-        <span>🚪 ${r.doors_knocked} doors</span>
-        <span>📅 ${r.appointments_set} appts</span>
-        <span class="${staleMin !== null && staleMin > 30 ? 'stale' : ''}">${staleMin !== null ? `📍 ${staleMin}m ago` : '📍 no location yet'}</span>
+        <span>${GK.icon('door',14)} ${r.doors_knocked} doors</span>
+        <span>${GK.icon('calendar',14)} ${r.appointments_set} appts</span>
+        <span class="${staleMin !== null && staleMin > 30 ? 'stale' : ''}">${GK.icon('pin',14)} ${staleMin !== null ? `${staleMin}m ago` : 'no location yet'}</span>
       </div>
     </div>`;
   }).join('');
@@ -497,7 +502,7 @@ async function scoreHistory() {
         <div><span class="verdict ${d.verdict}">${d.verdictLabel}</span><div class="pct"><b>~${d.approvalPct}%</b> estimated approval likelihood</div></div></div>
       <div class="meta" style="margin-top:8px">${verdictText} · ${Math.round(d.radiusMi)} mi circle · ${d.from} to ${d.to}</div>
       <ul>${d.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
-      ${d.sources ? `<div class="meta" style="margin-top:8px;${d.daysFailed ? 'color:#f59e0b' : ''}">Sources: ${d.sources.map(x => (x.ok ? '✓ ' : '✗ ') + x.name).join(' · ')}${d.daysFailed ? '. A source failed, so this may undercount.' : ''}</div>` : ''}
+      ${d.sources ? `<div class="meta" style="margin-top:8px;${d.daysFailed ? 'color:#f59e0b' : ''}">Sources: ${d.sources.map(x => (x.ok ? 'ok: ' : 'failed: ') + x.name).join(', ')}${d.daysFailed ? '. A source failed, so this may undercount.' : ''}</div>` : ''}
       <div class="meta" style="margin-top:8px">Estimate only, based on storm reports. It is not a guarantee of approval.</div>`;
     d.reports.forEach(r => {
       const sz = r.sizeInches;

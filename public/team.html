@@ -11,7 +11,7 @@
   .wrap { max-width: 860px; margin: 0 auto; }
   .top { display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
   .top a { color: var(--brass); text-decoration:none; font-size:14px; margin-right:14px; }
-  h1 { margin: 6px 0 2px; font-size: 26px; }
+  h1 { margin: 6px 0 2px; font-size: 30px; }
   .sub { color:var(--muted); font-size:14px; margin-bottom:14px; }
   nav { display:flex; gap:6px; margin: 10px 0 16px; position:sticky; top:0; background:var(--bg); padding:8px 0; z-index:5; }
   nav button { flex:1; background:var(--panel); border:1px solid var(--border); color:var(--muted); padding:14px 6px; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; }
@@ -21,14 +21,14 @@
   h2 { font-size:15px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin: 18px 0 8px; }
   .empty { color:var(--muted); padding:18px 4px; line-height:1.5; }
   .pill { display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:700; text-transform:uppercase; }
-  .pill.decision { background:var(--red); color:#fff; } .pill.warning { background:var(--amber); color:#1a1300; } .pill.coach { background:#eab308; color:#1a1300; }
-  .pill.ok, .pill.nodata, .pill.ramping { background:#27344a; color:var(--muted); } .pill.great { background:var(--green); color:#042a0f; }
-  .rep.decision { border-left:5px solid var(--red); } .rep.warning { border-left:5px solid var(--amber); } .rep.coach { border-left:5px solid #eab308; } .rep.great { border-left:5px solid var(--green); }
+  .pill.decision { background:var(--red); color:#fff; } .pill.warning { background:var(--amber); color:#1a1300; } .pill.coach { background:var(--brass-fill); color:#1a1300; }
+  .pill.ok, .pill.nodata, .pill.ramping { background:var(--surface-2); color:var(--muted); } .pill.great { background:var(--green); color:#fff; }
+  .rep.decision { border-left:5px solid var(--red); } .rep.warning { border-left:5px solid var(--amber); } .rep.coach { border-left:5px solid var(--brass-fill); } .rep.great { border-left:5px solid var(--green); }
   .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   .name { font-size:19px; font-weight:700; }
   .action { margin: 8px 0; font-size:15px; line-height:1.4; }
   .bars { display:flex; gap:5px; align-items:flex-end; height:46px; margin: 10px 0 4px; }
-  .bar { flex:1; background:#27344a; border-radius:4px 4px 0 0; min-height:3px; position:relative; }
+  .bar { flex:1; background:var(--surface-2); border-radius:4px 4px 0 0; min-height:3px; position:relative; }
   .bar.cur { outline:1px dashed var(--muted); }
   .bar.lo { background:var(--red); } .bar.mid { background:var(--amber); } .bar.hi { background:var(--green); }
   .barlabels { display:flex; gap:5px; font-size:10px; color:var(--muted); text-align:center; }
@@ -53,10 +53,15 @@
   details summary { cursor:pointer; color:var(--brass); font-size:14px; padding:6px 0; }
   .hidden { display:none !important; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css">
+<script src="/gk.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div><a href="/">&larr; Home</a><a href="/storms.html#team">Live map</a></div></div>
+  <div class="top"><div><a href="/" style="display:inline-flex;align-items:center;gap:4px;font-weight:600"><i class="ic" data-i="back" data-s="18"></i> Home</a><a href="/storms.html#team">Live map</a></div></div>
   <h1>My team</h1>
   <div class="sub" id="sub">Loading…</div>
 
@@ -189,7 +194,7 @@ function barsHtml(weeks) {
 function repCard(r) {
   const cur = r.weeks[r.weeks.length - 1];
   const rp = r.roleplay;
-  const trend = rp && rp.trend ? { up: ' ↑', down: ' ↓', flat: ' →' }[rp.trend] : '';
+  const trend = rp && rp.trend ? { up: ', rising', down: ', falling', flat: ', steady' }[rp.trend] : '';
   const lines = [];
   lines.push(`This week so far: <b>${cur.appts}</b> appts, <b>${cur.doors}</b> doors`);
   lines.push(r.lastMeeting ? `Last 1-on-1: ${fmt(r.lastMeeting.met_on)}${r.lastMeeting.skill ? ' · ' + esc(r.lastMeeting.skill) : ''}` : 'No 1-on-1 logged yet');
