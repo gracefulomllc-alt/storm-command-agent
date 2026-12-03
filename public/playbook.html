@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Good Knight — Canvasser Playbook</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; padding:0 16px 72px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .top { display:flex; align-items:center; justify-content:space-between; padding:18px 0 4px; }
+  .top a.back { display:inline-flex; align-items:center; gap:6px; color:var(--dim); text-decoration:none; font-size:15px; }
+  .brand { display:flex; align-items:center; gap:8px; color:var(--brass); font-family:var(--display); font-weight:600; font-size:15px; }
+  h1 { margin:14px 0 4px; font-size:32px; }
+  .asof { color:var(--dim); font-size:15px; margin-bottom:16px; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px; }
+  .actions a { display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:8px; font-weight:600; font-size:16px; text-decoration:none; background:var(--primary); color:var(--on-primary); }
+  .actions a.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .lede { font-size:17px; line-height:1.55; margin:0 0 18px; }
+  .card { padding:16px; margin:0 0 14px; }
+  .card h3 { margin:0 0 8px; font-size:19px; }
+  .flow { display:grid; gap:8px; margin:12px 0 4px; }
+  .flow .st { display:flex; gap:12px; align-items:flex-start; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); }
+  .flow .st .ic { color:var(--brass); flex:none; margin-top:1px; }
+  .flow .st b { display:block; font-size:16px; }
+  .flow .st span { color:var(--dim); font-size:15px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 26px; border:none; background:none; }
+  nav.toc a { font-size:14px; padding:7px 11px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); text-decoration:none; font-weight:500; }
+  nav.toc a:hover { border-color:var(--brass-fill); }
+  section { margin:0 0 34px; scroll-margin-top:12px; }
+  section > h2 { font-size:26px; margin:0 0 4px; padding-top:6px; border-top:3px solid var(--brass-fill); display:block; }
+  section > h2 { padding-top:14px; }
+  .kicker { color:var(--dim); font-size:15px; margin:0 0 14px; }
+  p { margin:0 0 12px; line-height:1.6; }
+  ol.steps, ul.plain { margin:0 0 14px; padding-left:22px; line-height:1.6; }
+  ol.steps li, ul.plain li { margin-bottom:8px; }
+  ol.steps li b, ul.plain li b { color:var(--ink); }
+  .callout { border-left:4px solid var(--brass-fill); background:var(--surface); border-top:1px solid var(--line); border-right:1px solid var(--line); border-bottom:1px solid var(--line); border-radius:0 8px 8px 0; padding:13px 15px; margin:0 0 16px; }
+  .callout.warn { border-left-color:var(--danger); }
+  .callout b.t { display:block; font-family:var(--display); font-size:18px; margin-bottom:4px; }
+  .callout p:last-child { margin-bottom:0; }
+  .tw { overflow-x:auto; margin:0 0 16px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+  table.t { border-collapse:collapse; width:100%; min-width:520px; font-size:15px; }
+  table.t th, table.t td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.t th { background:var(--surface-2); font-weight:600; font-size:14px; color:var(--dim); }
+  table.t tr:last-child td { border-bottom:none; }
+  table.t td.n, table.t th.n { text-align:right; white-space:nowrap; }
+  .rung { margin:0 0 12px; padding:14px 16px; }
+  .rung .lv { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .rung h3 { margin:0; font-size:20px; }
+  .rung .pay { font-weight:600; color:var(--brass); font-size:15px; }
+  .rung p { margin:6px 0 0; font-size:15px; }
+  .rung .get { color:var(--dim); }
+  .g { color:var(--good); font-weight:600; } .y { color:var(--amber); font-weight:600; } .r { color:var(--danger); font-weight:600; }
+  .small { font-size:14px; color:var(--dim); }
+  .sources li { margin-bottom:6px; font-size:15px; }
+  .sources a { word-break:break-word; }
+  hr.sep { border:none; border-top:1px solid var(--line); margin:22px 0; }
+  @media print {
+    :root { color-scheme:light; --bg:#fff !important; --surface:#fff !important; --surface-2:#F1F3F6 !important; --line:#C9D0D8 !important; --ink:#111 !important; --dim:#4A5560 !important; --brass:#8A6C09 !important; --primary:#1F3A5F !important; }
+    html, body { background:#fff !important; color:#111 !important; padding:0; font-size:12px; }
+    section > h2, .kicker { break-after:avoid; }
+    .kicker + * { break-before:avoid; }
+    .actions, nav.toc, .top a.back { display:none !important; }
+    .wrap { max-width:none; }
+    h1 { font-size:26px; }
+    section > h2 { font-size:20px; break-after:avoid; }
+    .card, .callout, .rung, .tw, ol.steps li { break-inside:avoid; }
+    p, li { orphans:3; widows:3; }
+    a { color:inherit; text-decoration:none; }
+    .sources a { text-decoration:underline; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css">
+<script src="/gk.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="back" href="/"><i class="ic" data-i="back" data-s="18"></i>Home</a>
+    <div class="brand"><i class="ic" data-i="shield" data-s="22"></i>Good Knight Roofing</div>
+  </div>
+
+  <h1>Canvasser playbook</h1>
+  <div class="asof">How to hire, pay, promote, run and keep a canvassing team. Written December 3, 2026.</div>
+
+  <div class="actions">
+    <a href="/Good-Knight-Canvasser-Playbook.pdf" download><i class="ic" data-i="list" data-s="20"></i>Download PDF</a>
+    <a class="ghost" href="javascript:window.print()"><i class="ic" data-i="pen" data-s="20"></i>Print</a>
+  </div>
+
+  <p class="lede">The recommended model: canvassers knock hail zones and book roof inspections. A sales rep works the same zone, inspects within the hour (with a drone when it helps) and closes. A project manager runs the insurance side after the contract is signed. Pay is hourly plus bonuses for results, with a written ladder to move up. Speed is the point: in a hailstorm the first company on the roof usually wins the job.</p>
+
+  <div class="card">
+    <h3>The model in five steps</h3>
+    <div class="flow">
+      <div class="st"><i class="ic" data-i="hail" data-s="22"></i><div><b>1. Pick the zone</b><span>Use the hail map. Assign each pod a turf in the app.</span></div></div>
+      <div class="st"><i class="ic" data-i="door" data-s="22"></i><div><b>2. Canvassers knock and text the rep</b><span>Two or three canvassers split the streets. A homeowner who says yes goes to the rep right away. Every door is logged in the app.</span></div></div>
+      <div class="st"><i class="ic" data-i="home" data-s="22"></i><div><b>3. Rep inspects within the hour</b><span>The rep is in the zone, not across town. A drone or a second rep takes the overflow so nobody waits.</span></div></div>
+      <div class="st"><i class="ic" data-i="pen" data-s="22"></i><div><b>4. Rep closes</b><span>On the spot, with a written contract that follows Colorado roofing law.</span></div></div>
+      <div class="st"><i class="ic" data-i="desk" data-s="22"></i><div><b>5. Project manager takes over</b><span>Meets the adjuster, handles the estimate, schedules the crew.</span></div></div>
+    </div>
+  </div>
+
+  <nav class="toc" aria-label="Sections">
+    <a href="#start">Start here</a><a href="#pods">Pods</a><a href="#pay">Pay</a><a href="#legal">Employee or 1099</a>
+    <a href="#ladder">Promotion ladder</a><a href="#math">The math</a><a href="#week">Weekly routine</a>
+    <a href="#score">Scorecard</a><a href="#keep">Keeping people</a><a href="#thirty">First 30 days</a><a href="#grow">Growth</a><a href="#sources">Sources</a>
+  </nav>
+
+  <!-- 1 -->
+  <section id="start">
+    <h2>Start here</h2>
+    <p class="kicker">Five things to do before January 4, in this order.</p>
+    <ol class="steps">
+      <li><b>Decide employee or contractor.</b> Call your CPA or an employment attorney this week. Hourly pay plus an assigned turf plus a time clock is very likely employee work in Colorado. Section "Employee or 1099" explains why. I recommend W-2.</li>
+      <li><b>Put the pay plan on one page.</b> Base rate, bonus per inspection completed, bonus per signed job, pay day, and a plain definition of a "qualified appointment." Every canvasser signs it on day one.</li>
+      <li><b>Hire in two waves, not one.</b> Start with 5 canvassers and 2 reps on January 4 (two reps, so one can always be on a roof while the other takes the next call). Add 5 more canvassers before hail season ramps in spring. The math section shows why 5 can already carry the goal.</li>
+      <li><b>Lock the tools.</b> Add a password to the app before real leads and rosters are in it. Confirm the time clock, door map and rep check-in work on every phone. Set up email alerts.</li>
+      <li><b>Train the rules before the doors.</b> One day covering the pitch, the app, and Colorado roofing law (no deductible waivers, written contract, rescission notice). Nobody knocks until they pass a short quiz.</li>
+    </ol>
+  </section>
+
+  <!-- 2 -->
+  <section id="pods">
+    <h2>How the team works</h2>
+    <p class="kicker">A rep in the zone with the canvassers, so no homeowner waits a day.</p>
+    <p>After a hailstorm the neighborhood fills with roofers within hours. A homeowner who says yes at 2 p.m. and hears nothing until tomorrow will sign with whoever shows up first. So the model is built around response time, not around a fixed ratio.</p>
+    <p>When hail hits, send a pod to the zone with the largest hail and the oldest roofs. One pod per zone. If two areas were hit, send two pods, not one pod split in half.</p>
+    <ul class="plain">
+      <li><b>Canvassers</b> split the zone by street so nobody knocks the same door twice. They knock, tell the homeowner the inspection is free, and get a time. If the homeowner is home and willing, the canvasser texts the rep right then.</li>
+      <li><b>The rep drives the zone</b> with the pod instead of waiting at the office. For a homeowner who is home, the rep is on the roof within the hour. Inspection, photos, and the close happen in one visit.</li>
+      <li><b>If the rep is busy,</b> the drone pilot flies the roof right away and the rep closes by phone or video, or arrives next. Never tell a homeowner "someone will call you tomorrow."</li>
+      <li><b>The project manager</b> starts after signing. The homeowner files the claim with their insurer. Your PM meets the adjuster, documents the damage, handles the estimate and supplements, and schedules the crew.</li>
+      <li><b>A drone</b> belongs with the rep or one licensed pilot, not with canvassers. It makes roof checks faster and safer and gives claim photos. A commercial pilot needs an FAA Part 107 certificate.</li>
+    </ul>
+    <div class="callout">
+      <b class="t">Rep coverage by phase</b>
+      <p><b>First 72 hours after hail:</b> one rep for every two canvassers, plus a drone pilot, and you ride along if you can. In a hot zone each canvasser can set about two appointments a day, and each rep can handle only four or five roofs a day, so three canvassers to one rep is too few reps in this window.</p>
+      <p><b>Days 4 to 14:</b> one rep per three canvassers. The rush has passed and appointments are easier to schedule.</p>
+      <p><b>Between storms:</b> one rep can cover the whole team.</p>
+      <p><b>Response targets:</b> homeowner is home now, rep on the roof within 60 minutes. Booked for later, within the same day. Anything slower goes on your Friday scorecard.</p>
+    </div>
+    <div class="callout warn">
+      <b class="t">Rules the whole team must know</b>
+      <p>Colorado bans a roofing contractor from paying, waiving or rebating any part of an insurance deductible, or promising to. Roofing contracts must be written and signed and include required terms, including a statement of the owner's right to rescind. Canvassers never say "your roof is damaged." They say "we'd like to inspect it." This is general information, not legal advice. Have your attorney review your contract and training script.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="pay">
+    <h2>How to pay canvassers</h2>
+    <p class="kicker">Hourly plus bonus, paid every week.</p>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Part of pay</th><th class="n">Amount</th><th>When it's earned</th></tr></thead>
+      <tbody>
+        <tr><td>Base</td><td class="n">$17 an hour</td><td>All hours on the clock. Must stay at or above the minimum wage where they work.</td></tr>
+        <tr><td>Inspection bonus</td><td class="n">$50</td><td>A qualified appointment that is kept (the rep actually inspected the roof). Paid for kept, not just set.</td></tr>
+        <tr><td>Signed-job bonus</td><td class="n">$250</td><td>The contract signs and the insurer approves the claim.</td></tr>
+        <tr><td>First-jobs bonus</td><td class="n">$500</td><td>One time, after their first 5 signed jobs.</td></tr>
+        <tr><td>Stay bonus</td><td class="n">$300 / $500</td><td>Paid at 90 days and again at 180 days of continuous work.</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Define a qualified appointment in writing.</b> The homeowner is present or confirmed, owns the home, is within the target zone, and agrees to a roof inspection at a set time. Paying on kept appointments stops junk bookings.</p>
+    <p><b>Why these numbers.</b> The 2027 Colorado minimum wage is $15.71, and Denver's is $19.84, so $17 clears the state floor with room. Other roofers in Colorado post $15 to $20 an hour plus $15 to $100 per appointment and $150 to $300 per signed job. $50 and $250 sit in the middle. A Good Knight canvasser posting I found online lists $15 an hour plus $25 per appointment. $15 is below the 2026 state minimum of $15.16, so check that any live ad matches the new plan.</p>
+    <div class="callout">
+      <b class="t">Check the cost every week</b>
+      <p>Cost per signed job is weekly pay divided by jobs signed. A canvasser who meets the standard (250 doors a week) earns about $1,320 a week and signs about 1.7 jobs, so about $775 per job, roughly 5% of a $15,000 roof. If a canvasser's cost per job runs above about $900 for several weeks, coach them or fix their turf.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="legal">
+    <h2>Employee or 1099</h2>
+    <p class="kicker">You chose 1099. Here is why that choice is risky as described.</p>
+    <p>Colorado starts from the idea that anyone doing work for a business is its employee. To treat someone as a contractor, the business must prove two things: the worker is largely free from its control and direction, and the worker is customarily running an independent trade or business. The label on the paperwork does not decide it. The real working relationship does.</p>
+    <p>Colorado's guidance lists signs of control that point to employee status. Several describe your plan: you set when and where they work, you train them how to do the job, you supervise and track them (the GPS time clock), you pay by the hour, they wear your brand, and you can end the relationship at will. Willful misclassification fines start at $5,000 (up to $10,000 if not fixed within 60 days) and rise to $25,000 to $50,000 for a repeat within five years. Back wages, taxes and insurance claims can add to that.</p>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Option</th><th>What it means</th><th>Trade-off</th></tr></thead>
+      <tbody>
+        <tr><td><b>W-2 employees</b> (recommended)</td><td>Hourly plus bonus, time clock, turf, training, all as designed.</td><td>You pay payroll taxes, workers' compensation and unemployment insurance. In return you can direct and manage them.</td></tr>
+        <tr><td><b>True 1099</b></td><td>Pay per result only (per door, per inspection, per job). No hourly pay, no required hours, no assigned turf or clock.</td><td>Much less control over how, when and where they work. Hard to run the pod model and the scorecard.</td></tr>
+        <tr><td><b>Hourly plus 1099</b></td><td>What was proposed.</td><td>The mix most likely to be treated as employment. Avoid it.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small">This is general information, not legal or tax advice. Ask your CPA or an employment attorney to confirm the setup before January 4.</p>
+  </section>
+
+  <!-- 5 -->
+  <section id="ladder">
+    <h2>Promotion ladder</h2>
+    <p class="kicker">Clear steps, with the number needed and the raise at each one.</p>
+    <p>Each step is based on numbers the app already records, so nobody argues about who deserves what. Review promotions on the first Friday of each month.</p>
+
+    <div class="card rung">
+      <div class="lv"><h3>Trainee (first 14 days)</h3><span class="pay">$17/hr, bonuses on</span></div>
+      <p class="get">Not judged on targets yet.</p>
+      <p><b>To move up:</b> pass the roofing-law quiz, finish 2 ride-alongs with a rep, and book a first appointment.</p>
+    </div>
+    <div class="card rung">
+      <div class="lv"><h3>Canvasser</h3><span class="pay">$17/hr, $50 per inspection, $250 per signed job</span></div>
+      <p><b>To move up:</b> 3 months in a row at 100% of the weekly standard, a kept-appointment rate of at least 60%, at least 3 signed jobs, and no compliance problems.</p>
+    </div>
+    <div class="card rung">
+      <div class="lv"><h3>Senior canvasser</h3><span class="pay">$19/hr, $60 per inspection, $300 per signed job</span></div>
+      <p><b>To move up:</b> 2 more months at or above standard, plus coaching a new canvasser through their first 14 days.</p>
+    </div>
+    <div class="card rung">
+      <div class="lv"><h3>Pod lead</h3><span class="pay">$21/hr, plus $10 per kept inspection by the pod</span></div>
+      <p>Runs a pod of three: splits the turf, runs the morning huddle, checks the pod's numbers, trains new people.</p>
+      <p><b>To move up:</b> the pod hits the weekly standard for 8 weeks and keeps its people. Pass the sales assessment (below).</p>
+    </div>
+    <div class="card rung">
+      <div class="lv"><h3>Sales rep</h3><span class="pay">Commission on collected revenue</span></div>
+      <p><b>Requirements:</b> 20 ride-alongs, a product and roofing-law test, and 2 supervised closes. Write the commission plan before you promote the first person, so the step up is real money.</p>
+    </div>
+    <div class="card rung">
+      <div class="lv"><h3>Canvass manager</h3><span class="pay">Salary plus override</span></div>
+      <p>Runs two or three pods, owns hiring, training and the scorecard. This is the step beneath you as Sales Manager.</p>
+    </div>
+    <p class="small">The pay rates above are my recommendation, not a market standard. Adjust them to your margins. The app can later show each person's level and how close they are to the next one.</p>
+  </section>
+
+  <!-- 6 -->
+  <section id="math">
+    <h2>The math to $3 million and $5 million</h2>
+    <p class="kicker">Uses the assumptions in your Desk page: $15,000 average job, 60% of appointments kept, 40% of those close, 35 doors per appointment set, 40 selling weeks.</p>
+    <div class="tw"><table class="t">
+      <thead><tr><th></th><th class="n">$3M must-hit</th><th class="n">$5M stretch</th></tr></thead>
+      <tbody>
+        <tr><td>Signed jobs</td><td class="n">200</td><td class="n">333</td></tr>
+        <tr><td>Inspections kept</td><td class="n">500</td><td class="n">833</td></tr>
+        <tr><td>Appointments set</td><td class="n">833</td><td class="n">1,389</td></tr>
+        <tr><td>Doors knocked</td><td class="n">29,200</td><td class="n">48,600</td></tr>
+        <tr><td>Per week: appointments set</td><td class="n">21</td><td class="n">35</td></tr>
+        <tr><td>Per week: jobs signed</td><td class="n">5</td><td class="n">8</td></tr>
+        <tr><td>Per week: doors</td><td class="n">730</td><td class="n">1,215</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>What this tells you.</b> The goal does not need a huge team. At the starting standard of 250 doors a week per canvasser, 5 canvassers can reach the $5 million stretch on paper. The real limit is how many hail-hit homes you can reach and how many appointments are kept and closed. That is why storm targeting, turf quality and rep speed matter more than headcount.</p>
+    <p><b>So why hire 10?</b> Canvasser turnover is high, hail comes in bursts, and one pod can only work one zone at a time. Staging the hire (5 now, 5 before spring) keeps base pay from running ahead of storms. Use the cost-per-job check in the pay section to decide when to add the next wave.</p>
+    <p class="small">These numbers are planning assumptions. Replace them with your real results after four weeks of data in the app.</p>
+  </section>
+
+  <!-- 7 -->
+  <section id="week">
+    <h2>Weekly operating routine</h2>
+    <p class="kicker">The same rhythm every week, so people know what to expect.</p>
+    <div class="tw"><table class="t">
+      <thead><tr><th>When</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td>Hail day to day 3</td><td>Storm surge. Drop the normal schedule. Pods go out the morning after, reps ride in the zone, the drone pilot is on call, and you check in at noon and at 5 p.m.</td></tr>
+        <tr><td>Sunday evening</td><td>You check the hail map and forecast, choose the zones, and assign turfs in the app.</td></tr>
+        <tr><td>Monday, 11:00</td><td>Team meeting, 30 minutes: last week's scorecard, this week's turfs, one 10-minute role-play. Then out the door.</td></tr>
+        <tr><td>Each workday</td><td>Clock in at the turf. Knock when people are home, roughly noon to 8 p.m. Log every door and appointment in the app. Pod lead checks the pod's numbers at mid-day and at close.</td></tr>
+        <tr><td>Wednesday</td><td>One-on-ones with the bottom third. Ride along with one canvasser.</td></tr>
+        <tr><td>Friday</td><td>Scorecard review. Pay run closes. Recognize the top performers by name.</td></tr>
+        <tr><td>First Friday of the month</td><td>Promotion review and pay-plan check. Compare cost per signed job to the 5% target.</td></tr>
+        <tr><td>Each quarter</td><td>Reset targets using real numbers. Hold a team event.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small">The January to March months have little new hail. Use that time for training, role-play and knocking older storm zones from 2025 and 2026 with the Door map's date range.</p>
+  </section>
+
+  <!-- 8 -->
+  <section id="score">
+    <h2>Accountability scorecard</h2>
+    <p class="kicker">Seven numbers per canvasser, every week, plus one for the reps.</p>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Measure</th><th class="n">Weekly standard</th><th>Where it comes from</th></tr></thead>
+      <tbody>
+        <tr><td>Doors knocked</td><td class="n">250</td><td>Door pins in the app</td></tr>
+        <tr><td>Appointments set</td><td class="n">7</td><td>Door pins marked "appointment"</td></tr>
+        <tr><td>Appointments kept</td><td class="n">4</td><td>Rep marks the inspection done</td></tr>
+        <tr><td>Kept rate</td><td class="n">60% or more</td><td>Kept divided by set</td></tr>
+        <tr><td>Jobs signed</td><td class="n">1 to 2</td><td>Rep or PM</td></tr>
+        <tr><td>Rep response time (rep scorecard)</td><td class="n">60 minutes if home now; same day otherwise</td><td>Time from booked text to rep on site</td></tr>
+        <tr><td>Hours on the clock</td><td class="n">As scheduled</td><td>Time clock</td></tr>
+        <tr><td>Cost per signed job</td><td class="n">Under $900</td><td>Weekly pay divided by jobs signed</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Color each person each Friday.</b> <span class="g">Green</span> is 100% or more of the standard. <span class="y">Yellow</span> is 70% to 99%. <span class="r">Red</span> is under 70%.</p>
+    <p><b>What to do about it</b> (matches the coaching rules already in the app):</p>
+    <ul class="plain">
+      <li><b>Under 70% of standard last full week:</b> a coaching conversation within 48 hours, plus a ride-along. Look at the turf and the pitch before blaming the person.</li>
+      <li><b>Two weeks in a row under 70%:</b> a written warning with a specific number to hit in the next two weeks.</li>
+      <li><b>Four weeks in a row under 50%:</b> decide whether to move them to a different pod or let them go.</li>
+      <li><b>The first 14 days are a ramp.</b> Nobody is scored red during training.</li>
+    </ul>
+    <p>Any compliance problem, such as offering to cover a deductible or claiming damage before an inspection, is handled the same day regardless of the numbers.</p>
+    <p class="small">The 250-door standard comes from the funnel above. Reset it after four weeks using the average of your best half of canvassers.</p>
+  </section>
+
+  <!-- 9 -->
+  <section id="keep">
+    <h2>Keeping canvassers on board</h2>
+    <p class="kicker">Most people quit in the first month. These steps target that.</p>
+    <ol class="steps">
+      <li><b>Pay on time, every Friday.</b> Late or confusing pay is the fastest way to lose people. Send each person a one-line statement of what they earned and why.</li>
+      <li><b>Engineer an early win.</b> Pair each new person with a pod lead for the first three days and aim for a first booked appointment in week one. Celebrate it in the team chat.</li>
+      <li><b>Show the path on day one.</b> Give every canvasser the promotion ladder. People stay when they can see the next step and what it pays.</li>
+      <li><b>Give them good turf.</b> Bad zones create bad numbers and quit decisions. Put your best turf with new people and rotate the hard zones fairly.</li>
+      <li><b>Make the numbers fair.</b> The app logs who booked what. Credit disputes kill morale, so the log is the answer.</li>
+      <li><b>Hold a 15-minute one-on-one each week</b> with each person: what's working, what's blocking, what they want next.</li>
+      <li><b>Recognize in public.</b> Name the top canvasser each Friday. A monthly cash prize for top kept-inspection count costs little and gets attention.</li>
+      <li><b>Pay people to stay.</b> The $300 and $500 stay bonuses at 90 and 180 days, plus a $200 referral bonus for bringing in someone who lasts 60 days.</li>
+      <li><b>Make hard days easier.</b> On storm-out or bad-weather days, run paid role-play or training instead of sending people into a miserable shift.</li>
+      <li><b>Ask why people leave.</b> A five-minute exit conversation shows what to fix for the next group.</li>
+    </ol>
+  </section>
+
+  <!-- 10 -->
+  <section id="thirty">
+    <h2>First 30 days</h2>
+    <p class="kicker">Starting January 4.</p>
+    <div class="tw"><table class="t">
+      <thead><tr><th>When</th><th>What gets done</th></tr></thead>
+      <tbody>
+        <tr><td>Before Jan 4</td><td>W-2 decision made, pay plan written, job ads and interviews done, insurance and workers' compensation checked, app login set up, training day planned.</td></tr>
+        <tr><td>Day 1</td><td>Paperwork, pay plan walkthrough, the pitch, Colorado roofing rules, the app and the time clock. Quiz at the end.</td></tr>
+        <tr><td>Days 2 to 3</td><td>Ride along with a rep and a pod lead. Role-play at the door. First turf, close to the office.</td></tr>
+        <tr><td>Days 4 to 14</td><td>Knock real turf. Daily check-in with the pod lead. Goal: first appointment booked by the end of week one.</td></tr>
+        <tr><td>Week 3</td><td>First scorecard. Coaching conversations. Fix any broken parts of the pay or turf process.</td></tr>
+        <tr><td>Week 4</td><td>First promotion check. Decide when to hire the second wave. Reset targets using real data.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- 11 -->
+  <section id="grow">
+    <h2>How this grows into a company</h2>
+    <p class="kicker">Steps to $5 million and beyond.</p>
+    <ol class="steps">
+      <li><b>2027: prove the pod.</b> One reliable pod, with its numbers on the scorecard, before you copy it. Reach $3 million.</li>
+      <li><b>Add production capacity.</b> More signed jobs only helps if crews finish them. Add a project manager and a crew lead before adding canvassers.</li>
+      <li><b>Add the drone and a licensed pilot.</b> Start with one. Use it to speed up inspections and to document claims.</li>
+      <li><b>Build the bench.</b> Promote from inside using the ladder, so your reps and pod leads already know the system.</li>
+      <li><b>Cover Colorado and Wyoming by zone.</b> Use the hail map to send pods where the storm is. Wyoming has different rules, so check them before working there.</li>
+      <li><b>Smooth the off-season.</b> Referrals, reviews, repair and maintenance work keep cash flowing between hail seasons.</li>
+    </ol>
+  </section>
+
+  <!-- sources -->
+  <section id="sources">
+    <h2>Sources</h2>
+    <p class="kicker">Checked December 3, 2026. Pay benchmarks come from public job postings, not a survey.</p>
+    <ul class="plain sources">
+      <li><a href="https://cdle.colorado.gov/dlss">Colorado Department of Labor and Employment: minimum wage ($15.16 in 2026)</a></li>
+      <li><a href="https://coloradobiz.com/colorado-minimum-wage-rise-15-71-2027/">ColoradoBiz: 2027 minimum wage of $15.71, Denver $19.84</a></li>
+      <li><a href="https://cdle.colorado.gov/sites/cdle/files/info_%2310_who_is_and_isn%27t_an_employee_08.11.25.pdf">CDLE INFO #10: Who is and isn't an employee</a></li>
+      <li><a href="https://colorado.public.law/statutes/crs_6-22-105">C.R.S. 6-22-105: Waiver of insurance deductible prohibited</a></li>
+      <li><a href="https://colorado.public.law/statutes/crs_6-22-103">C.R.S. 6-22-103: Contracts for roofing services</a></li>
+      <li><a href="https://assets.noviams.com/novi-file-uploads/cra/pdfs-and-documents/SB38_FactSheet-20122-94b1c741.pdf">Colorado Roofing Association: SB38 fact sheet</a></li>
+      <li><a href="https://www.craigslist.org/view/d/wheat-ridge-experienced-roofing/fEruEpVjUCTKSq49TmiiAi">Job posting: Gold Star Premium Roofing (per-inspection and per-job bonuses)</a></li>
+      <li><a href="https://www.jobera.com/job/bonedry-roofing-canvasser-3a324774/">Job posting: Bonedry Roofing, Fort Collins ($15.16/hr plus per-appointment bonuses)</a></li>
+      <li><a href="https://app.joinhandshake.com/jobs/10955480/share_preview">Job posting: Excel Roofing, Englewood (1099 pay per door and per inspection)</a></li>
+      <li><a href="https://recruiting.paylocity.com/Recruiting/Jobs/Details/4183258">Job posting: Quick Roofing ($20/hr plus $15 per lead)</a></li>
+      <li><a href="https://tallo.com/talent/job/sales/door-to-door-sales-representative/remote/roofing-sales-canvasser-1c870b4f">Job posting: Good Knight Roofing ($15/hr plus $25 per appointment)</a></li>
+    </ul>
+    <p class="small">General information, not legal, tax or financial advice. Confirm worker classification, roofing contract terms and insurance-claim rules with your attorney and CPA.</p>
+  </section>
+
+</div>
+</body>
+</html>
