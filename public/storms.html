@@ -206,6 +206,9 @@
       </div>
       <label for="histRadius">Circle size: <span id="histRadiusLabel">10</span> miles</label>
       <input type="range" id="histRadius" min="2" max="40" value="10" oninput="histRadiusChanged()">
+      <label for="histMin">Hail size: <span id="histMinLabel">0.5 in and up</span></label>
+      <input type="range" id="histMin" min="0.5" max="2" step="0.25" value="0.5" oninput="histMinChanged()">
+      <div class="hint">Slide up to only count bigger hail. 1 in and up is where roof claims usually start.</div>
       <div class="hint" id="histHint">Tap the map to drop a circle. For precise spots, use 3 to 5 miles. If you skip it, I'll score what the map is showing.</div>
       <div class="btn-row" style="margin-top:10px"><button class="btn secondary" onclick="clearHistCircle()">Clear circle</button></div>
       <button class="btn go-btn" onclick="scoreHistory()">Score this area</button>
@@ -476,6 +479,11 @@ function histDates() {
   }
   return { from: document.getElementById('histFrom').value, to: document.getElementById('histTo').value };
 }
+function histMinHail() { return Number(document.getElementById('histMin').value); }
+function histMinChanged() {
+  const v = histMinHail();
+  document.getElementById('histMinLabel').textContent = (v >= 2 ? '2 in and up' : v + ' in and up');
+}
 function histRadiusMi() { return Number(document.getElementById('histRadius').value); }
 function histRadiusChanged() {
   document.getElementById('histRadiusLabel').textContent = histRadiusMi();
@@ -500,7 +508,7 @@ function renderHotspots(reports) {
   if (!reports || !reports.length) return '';
   const groups = new Map();
   for (const r of reports) {
-    if (r.sizeInches < 1) continue;
+    if (r.sizeInches < histMinHail()) continue;
     const key = `${r.location}|${r.county}|${r.state}`;
     const g = groups.get(key) || { name: r.location || r.county || 'Unnamed spot', county: r.county, state: r.state, n: 0, max: 0, lat: r.lat, lon: r.lon, dates: new Set() };
     g.n++; g.dates.add(r.date);
@@ -508,7 +516,7 @@ function renderHotspots(reports) {
     groups.set(key, g);
   }
   const top = [...groups.values()].sort((a, b) => b.max - a.max || b.n - a.n).slice(0, 8);
-  if (!top.length) return '<div class="meta" style="margin-top:10px">No 1" or bigger hail reports here, so no spots to list.</div>';
+  if (!top.length) return '<div class="meta" style="margin-top:10px">No hail reports at that size here, so no spots to list.</div>';
   window.__hot = top;
   return `<div class="hot"><b>Where to go first</b><div class="meta">Places with the biggest hail. A report is a point, so scout the streets around it.</div>
     ${top.map((g, i) => `<div class="hot-row">
@@ -539,7 +547,7 @@ async function scoreHistory() {
   out.innerHTML = '<div class="meta">Checking storm reports…</div>';
   clearHistMarkers();
   try {
-    const q = new URLSearchParams({ from, to, lat: center.lat, lon: center.lng, radius: radius.toFixed(1) });
+    const q = new URLSearchParams({ from, to, lat: center.lat, lon: center.lng, radius: radius.toFixed(1), minSize: histMinHail() });
     const res = await fetch('/api/history?' + q);
     const d = await res.json();
     if (!res.ok) { out.innerHTML = `<div class="meta">${d.error || 'Something went wrong.'}</div>`; return; }
@@ -547,7 +555,7 @@ async function scoreHistory() {
     out.innerHTML = `
       <div class="big-score"><div><span class="num">${d.score}</span><span class="of">/10</span></div>
         <div><span class="verdict ${d.verdict}">${d.verdictLabel}</span><div class="pct"><b>~${d.approvalPct}%</b> estimated approval likelihood</div></div></div>
-      <div class="meta" style="margin-top:8px">${verdictText} · ${Math.round(d.radiusMi)} mi circle · ${d.from} to ${d.to}</div>
+      <div class="meta" style="margin-top:8px">${verdictText} · ${Math.round(d.radiusMi)} mi circle · ${d.from} to ${d.to} · ${histMinHail()} in hail and up</div>
       <ul>${d.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
       <div class="legend"><b>What the dots are:</b> each dot is one hail report from a spotter or weather service. Bigger dot = bigger hail. <span style="color:#ef4444">Red</span> 1.75" or more, <span style="color:#f59e0b">orange</span> 1" to 1.74", <span style="color:#94a3b8">gray</span> under 1". Tap a dot for the date and place.</div>
       ${renderHotspots(d.reports)}

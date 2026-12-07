@@ -51,6 +51,7 @@ export default async (req: Request) => {
     return Response.json({ error: "Pick an area on the map." }, { status: 400 });
   }
   radius = Math.min(Math.max(radius, 1), MAX_RADIUS_MI);
+  const minSize = Math.min(Math.max(parseFloat(url.searchParams.get("minSize") || "0") || 0, 0), 2);
 
   const today = new Date();
   const todayStr = ymd(today);
@@ -70,7 +71,7 @@ export default async (req: Request) => {
 
   const inside = all
     .map((r) => ({ ...r, distMi: haversineMiles(lat, lon, r.lat, r.lon) }))
-    .filter((r) => r.distMi <= radius)
+    .filter((r) => r.distMi <= radius && r.sizeInches >= minSize - 0.001)
     .sort((a, b) => b.sizeInches - a.sizeInches);
 
   const result = scoreArea(inside);
@@ -87,6 +88,7 @@ export default async (req: Request) => {
     to,
     center: { lat, lon },
     radiusMi: radius,
+    minSize,
     daysChecked: days.length,
     daysFailed: failed,
     partial: !!spc.status.partial,
