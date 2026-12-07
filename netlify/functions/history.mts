@@ -6,7 +6,7 @@ import { haversineMiles } from "./lib/geo.js";
 import { daysBetween, scoreArea, ymd } from "./lib/history.js";
 import { fetchLSR, fetchSPC, mergeReports } from "./lib/sources.js";
 
-const MAX_SPAN_DAYS = 92;
+const MAX_SPAN_DAYS = 740;
 const MAX_LOOKBACK_DAYS = 740; // ~2 years
 const MAX_RADIUS_MI = 60;
 
@@ -64,7 +64,7 @@ export default async (req: Request) => {
   }
 
   const store = getStore("storm-history");
-  const [spc, lsr] = await Promise.all([fetchSPC(from, to, store), fetchLSR(from, to)]);
+  const [spc, lsr] = await Promise.all([fetchSPC(from, to, store, days.length > 92 ? 14000 : 0), fetchLSR(from, to)]);
   const all: any[] = mergeReports([spc.reports, lsr.reports]);
   const failed = [spc.status, lsr.status].filter((x) => !x.ok).length;
 
@@ -89,6 +89,7 @@ export default async (req: Request) => {
     radiusMi: radius,
     daysChecked: days.length,
     daysFailed: failed,
+    partial: !!spc.status.partial,
     sources: [spc.status, lsr.status],
     ...result,
     reports: inside.slice(0, 300),

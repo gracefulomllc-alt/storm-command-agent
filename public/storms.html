@@ -131,6 +131,11 @@
   .hist input[type=range] { padding:0; }
   .hist .hint { font-size:12px; color: var(--muted); margin-top:8px; }
   .hist .go-btn { width:100%; margin-top:14px; padding:14px; font-size:15px; }
+  .hist .legend { font-size:12px; color: var(--muted); margin-top:12px; line-height:1.5; }
+  .hist .hot { margin-top:14px; border-top:1px solid var(--border); padding-top:12px; }
+  .hist .hot-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--border); }
+  .hist .hot-btns { display:flex; gap:6px; flex-shrink:0; }
+  .hist .hot-btns .btn { padding:8px 10px; font-size:13px; text-decoration:none; }
   .hist-result { margin-top:14px; }
   .big-score { display:flex; align-items:center; gap:14px; }
   .big-score .num { font-size:44px; font-weight:800; line-height:1; }
@@ -201,7 +206,7 @@
       </div>
       <label for="histRadius">Circle size: <span id="histRadiusLabel">10</span> miles</label>
       <input type="range" id="histRadius" min="2" max="40" value="10" oninput="histRadiusChanged()">
-      <div class="hint" id="histHint">Tap the map to drop a circle on the area. If you don't, I'll score whatever the map is showing.</div>
+      <div class="hint" id="histHint">Tap the map to drop a circle. For precise spots, use 3 to 5 miles. If you skip it, I'll score what the map is showing.</div>
       <div class="btn-row" style="margin-top:10px"><button class="btn secondary" onclick="clearHistCircle()">Clear circle</button></div>
       <button class="btn go-btn" onclick="scoreHistory()">Score this area</button>
       <div class="hist-result" id="histResult"></div>
@@ -429,15 +434,28 @@ function toggleRadar() {
 const pad2 = n => String(n).padStart(2, '0');
 const localYmd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
+const fmtMD = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const fmtMDY = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const RANGE_PRESETS = [
+  ['30d', 'Last 30 days', 30], ['60d', 'Last 60 days', 60], ['90d', 'Last 90 days', 90],
+  ['6m', 'Last 6 months', 182], ['1y', 'Last 1 year', 365], ['2y', 'Last 2 years', 730]
+];
 function buildRangeOptions() {
   const sel = document.getElementById('histRange');
   const now = new Date();
-  let html = '<option value="30d">Last 30 days</option>';
+  let html = '<optgroup label="Recent">';
+  for (const [v, label, days] of RANGE_PRESETS) {
+    const from = new Date(now.getTime() - days * 86400000);
+    html += `<option value="${v}">${label} (${days >= 180 ? fmtMDY(from) : fmtMD(from)} to ${days >= 180 ? fmtMDY(now) : fmtMD(now)})</option>`;
+  }
+  html += '</optgroup><optgroup label="One month">';
   for (let i = 0; i < 24; i++) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    html += `<option value="m:${d.getFullYear()}-${pad2(d.getMonth() + 1)}">${d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</option>`;
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    const end = last > now ? now : last;
+    html += `<option value="m:${d.getFullYear()}-${pad2(d.getMonth() + 1)}">${d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} (${fmtMD(d)} to ${fmtMD(end)})</option>`;
   }
-  html += '<option value="custom">Pick exact dates…</option>';
+  html += '</optgroup><option value="custom">Pick exact dates…</option>';
   sel.innerHTML = html;
   const t = localYmd(now);
   document.getElementById('histTo').value = t;
@@ -449,7 +467,8 @@ function histRangeChanged() {
 function histDates() {
   const v = document.getElementById('histRange').value;
   const now = new Date();
-  if (v === '30d') return { from: localYmd(new Date(now.getTime() - 30 * 86400000)), to: localYmd(now) };
+  const preset = RANGE_PRESETS.find(p => p[0] === v);
+  if (preset) return { from: localYmd(new Date(now.getTime() - preset[2] * 86400000)), to: localYmd(now) };
   if (v.startsWith('m:')) {
     const [y, m] = v.slice(2).split('-').map(Number);
     const last = new Date(y, m, 0);
@@ -466,7 +485,7 @@ function clearHistMarkers() { histMarkers.forEach(m => map.removeLayer(m)); hist
 function clearHistCircle() {
   if (histCircle) { map.removeLayer(histCircle); histCircle = null; }
   clearHistMarkers();
-  document.getElementById('histHint').textContent = "Tap the map to drop a circle on the area. If you don't, I'll score whatever the map is showing.";
+  document.getElementById('histHint').textContent = "Tap the map to drop a circle. For precise spots, use 3 to 5 miles. If you skip it, I'll score what the map is showing.";
 }
 map.on('click', e => {
   if (currentPane !== 'history') return;
@@ -474,6 +493,34 @@ map.on('click', e => {
   else histCircle = L.circle(e.latlng, { radius: histRadiusMi() * 1609.34, color: '#2563eb', weight: 2, fillOpacity: 0.12 }).addTo(map);
   document.getElementById('histHint').textContent = 'Circle placed. Tap again to move it, or change the size with the slider.';
 });
+
+
+// Group reports by place so the biggest, most repeated hail floats to the top.
+function renderHotspots(reports) {
+  if (!reports || !reports.length) return '';
+  const groups = new Map();
+  for (const r of reports) {
+    if (r.sizeInches < 1) continue;
+    const key = `${r.location}|${r.county}|${r.state}`;
+    const g = groups.get(key) || { name: r.location || r.county || 'Unnamed spot', county: r.county, state: r.state, n: 0, max: 0, lat: r.lat, lon: r.lon, dates: new Set() };
+    g.n++; g.dates.add(r.date);
+    if (r.sizeInches > g.max) { g.max = r.sizeInches; g.lat = r.lat; g.lon = r.lon; }
+    groups.set(key, g);
+  }
+  const top = [...groups.values()].sort((a, b) => b.max - a.max || b.n - a.n).slice(0, 8);
+  if (!top.length) return '<div class="meta" style="margin-top:10px">No 1" or bigger hail reports here, so no spots to list.</div>';
+  window.__hot = top;
+  return `<div class="hot"><b>Where to go first</b><div class="meta">Places with the biggest hail. A report is a point, so scout the streets around it.</div>
+    ${top.map((g, i) => `<div class="hot-row">
+      <div><b>${g.name}${g.county ? ', ' + g.county + ' Co.' : ''}</b><div class="meta">${g.max}" max · ${g.n} report${g.n === 1 ? '' : 's'} · ${[...g.dates].sort().slice(-1)[0]}</div></div>
+      <div class="hot-btns"><button class="btn secondary" onclick="focusHot(${i})">Show</button><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lon}">Directions</a></div>
+    </div>`).join('')}</div>`;
+}
+function focusHot(i) {
+  const g = window.__hot && window.__hot[i];
+  if (!g) return;
+  map.setView([g.lat, g.lon], 14);
+}
 
 async function scoreHistory() {
   const out = document.getElementById('histResult');
@@ -502,7 +549,9 @@ async function scoreHistory() {
         <div><span class="verdict ${d.verdict}">${d.verdictLabel}</span><div class="pct"><b>~${d.approvalPct}%</b> estimated approval likelihood</div></div></div>
       <div class="meta" style="margin-top:8px">${verdictText} · ${Math.round(d.radiusMi)} mi circle · ${d.from} to ${d.to}</div>
       <ul>${d.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
-      ${d.sources ? `<div class="meta" style="margin-top:8px;${d.daysFailed ? 'color:#f59e0b' : ''}">Sources: ${d.sources.map(x => (x.ok ? 'ok: ' : 'failed: ') + x.name).join(', ')}${d.daysFailed ? '. A source failed, so this may undercount.' : ''}</div>` : ''}
+      <div class="legend"><b>What the dots are:</b> each dot is one hail report from a spotter or weather service. Bigger dot = bigger hail. <span style="color:#ef4444">Red</span> 1.75" or more, <span style="color:#f59e0b">orange</span> 1" to 1.74", <span style="color:#94a3b8">gray</span> under 1". Tap a dot for the date and place.</div>
+      ${renderHotspots(d.reports)}
+      ${d.sources ? `<div class="meta" style="margin-top:8px;${d.daysFailed ? 'color:#f59e0b' : ''}">Sources: ${d.sources.map(x => (x.ok ? 'ok: ' : 'failed: ') + x.name).join(', ')}${d.daysFailed ? '. A source failed, so this may undercount.' : ''}${d.partial ? '. Long ranges load in pieces: tap Score again to fill in the rest.' : ''}</div>` : ''}
       <div class="meta" style="margin-top:8px">Estimate only, based on storm reports. It is not a guarantee of approval.</div>`;
     d.reports.forEach(r => {
       const sz = r.sizeInches;

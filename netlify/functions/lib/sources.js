@@ -19,14 +19,17 @@ async function getJSON(url, ms = 12000) {
   }
 }
 
-export async function fetchSPC(from, to, store) {
+export async function fetchSPC(from, to, store, budgetMs = 0) {
   const today = ymd(new Date());
   const days = daysBetween(from, to);
   const out = [];
   let failed = 0;
-  for (let i = 0; i < days.length; i += 8) {
+  let skipped = 0;
+  const deadline = budgetMs ? Date.now() + budgetMs : 0;
+  for (let i = 0; i < days.length; i += 16) {
+    if (deadline && Date.now() > deadline) { skipped = days.length - i; break; }
     const batch = await Promise.all(
-      days.slice(i, i + 8).map(async (d) => {
+      days.slice(i, i + 16).map(async (d) => {
         const key = `spc-day-${d}`;
         if (d < today && store) {
           try {
@@ -53,7 +56,7 @@ export async function fetchSPC(from, to, store) {
   }
   return {
     reports: out.map((r) => ({ ...r, source: "spc" })),
-    status: { id: "spc", name: "NOAA storm reports", ok: failed < days.length, detail: failed ? `${failed} of ${days.length} days failed` : `${out.length} reports` },
+    status: { id: "spc", name: "NOAA storm reports", ok: failed < days.length, partial: skipped > 0, detail: skipped ? `${skipped} of ${days.length} days not loaded yet` : failed ? `${failed} of ${days.length} days failed` : `${out.length} reports` },
   };
 }
 
