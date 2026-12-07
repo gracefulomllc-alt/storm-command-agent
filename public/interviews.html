@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Good Knight — Interview templates</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; padding:0 16px 72px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .top { display:flex; align-items:center; justify-content:space-between; padding:18px 0 4px; }
+  .top a.back { display:inline-flex; align-items:center; gap:6px; color:var(--dim); text-decoration:none; font-size:15px; }
+  .brand { display:flex; align-items:center; gap:8px; color:var(--brass); font-family:var(--display); font-weight:600; font-size:15px; }
+  h1 { margin:14px 0 4px; font-size:32px; }
+  .asof { color:var(--dim); font-size:15px; margin-bottom:16px; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px; }
+  .actions a { display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:8px; font-weight:600; font-size:16px; text-decoration:none; background:var(--primary); color:var(--on-primary); }
+  .actions a.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .lede { font-size:17px; line-height:1.55; margin:0 0 18px; }
+  .card { padding:16px; margin:0 0 14px; }
+  .card h3 { margin:0 0 8px; font-size:19px; }
+  .flow { display:grid; gap:8px; margin:12px 0 4px; }
+  .flow .st { display:flex; gap:12px; align-items:flex-start; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); }
+  .flow .st .ic { color:var(--brass); flex:none; margin-top:1px; }
+  .flow .st b { display:block; font-size:16px; }
+  .flow .st span { color:var(--dim); font-size:15px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 26px; border:none; background:none; }
+  nav.toc a { font-size:14px; padding:7px 11px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); text-decoration:none; font-weight:500; }
+  nav.toc a:hover { border-color:var(--brass-fill); }
+  section { margin:0 0 34px; scroll-margin-top:12px; }
+  section > h2 { font-size:26px; margin:0 0 4px; padding-top:6px; border-top:3px solid var(--brass-fill); display:block; }
+  section > h2 { padding-top:14px; }
+  .kicker { color:var(--dim); font-size:15px; margin:0 0 14px; }
+  p { margin:0 0 12px; line-height:1.6; }
+  ol.steps, ul.plain { margin:0 0 14px; padding-left:22px; line-height:1.6; }
+  ol.steps li, ul.plain li { margin-bottom:8px; }
+  ol.steps li b, ul.plain li b { color:var(--ink); }
+  .callout { border-left:4px solid var(--brass-fill); background:var(--surface); border-top:1px solid var(--line); border-right:1px solid var(--line); border-bottom:1px solid var(--line); border-radius:0 8px 8px 0; padding:13px 15px; margin:0 0 16px; }
+  .callout.warn { border-left-color:var(--danger); }
+  .callout b.t { display:block; font-family:var(--display); font-size:18px; margin-bottom:4px; }
+  .callout p:last-child { margin-bottom:0; }
+  .tw { overflow-x:auto; margin:0 0 16px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+  table.t { border-collapse:collapse; width:100%; min-width:520px; font-size:15px; }
+  table.t th, table.t td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.t th { background:var(--surface-2); font-weight:600; font-size:14px; color:var(--dim); }
+  table.t tr:last-child td { border-bottom:none; }
+  table.t td.n, table.t th.n { text-align:right; white-space:nowrap; }
+  .rung { margin:0 0 12px; padding:14px 16px; }
+  .rung .lv { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .rung h3 { margin:0; font-size:20px; }
+  .rung .pay { font-weight:600; color:var(--brass); font-size:15px; }
+  .rung p { margin:6px 0 0; font-size:15px; }
+  .rung .get { color:var(--dim); }
+  .g { color:var(--good); font-weight:600; } .y { color:var(--amber); font-weight:600; } .r { color:var(--danger); font-weight:600; }
+  .small { font-size:14px; color:var(--dim); }
+  .sources li { margin-bottom:6px; font-size:15px; }
+  .sources a { word-break:break-word; }
+  hr.sep { border:none; border-top:1px solid var(--line); margin:22px 0; }
+  @media print {
+    :root { color-scheme:light; --bg:#fff !important; --surface:#fff !important; --surface-2:#F1F3F6 !important; --line:#C9D0D8 !important; --ink:#111 !important; --dim:#4A5560 !important; --brass:#8A6C09 !important; --primary:#1F3A5F !important; }
+    html, body { background:#fff !important; color:#111 !important; padding:0; font-size:12px; }
+    section > h2, .kicker { break-after:avoid; }
+    .kicker + * { break-before:avoid; }
+    .actions, nav.toc, .top a.back { display:none !important; }
+    .wrap { max-width:none; }
+    h1 { font-size:26px; }
+    section > h2 { font-size:20px; break-after:avoid; }
+    .card, .callout, .rung, .tw, ol.steps li { break-inside:avoid; }
+    p, li { orphans:3; widows:3; }
+    a { color:inherit; text-decoration:none; }
+    .sources a { text-decoration:underline; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css">
+<script src="/gk.js"></script>
+<style>
+  .fill { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:0 0 14px; }
+  .fill div { border-bottom:1px solid var(--line); padding:6px 0 4px; font-size:14px; color:var(--dim); min-height:34px; }
+  table.t td.sc { width:84px; text-align:center; color:var(--dim); white-space:nowrap; }
+  #rep { break-before:page; }
+  .tag { display:inline-block; font-size:13px; font-weight:600; padding:3px 9px; border-radius:99px; border:1px solid var(--line); color:var(--dim); margin-left:8px; vertical-align:middle; }
+  h3 { margin:18px 0 6px; font-size:20px; }
+  @media print { .fill { grid-template-columns:repeat(3,1fr); } table.t { min-width:0; } h3, h3 + p.small { break-after:avoid; } .callout { break-inside:avoid; margin:0 0 10px; padding:10px 14px; } table.t th, table.t td { padding:6px 10px; } .callout ul.plain { margin-bottom:0; } .callout ul.plain li { margin-bottom:3px; } .callout p { margin-bottom:6px; } }
+</style>
+</head><body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="/"><i class="ic" data-i="back" data-s="18"></i>Home</a>
+    <div class="brand"><i class="ic" data-i="shield" data-s="22"></i>Good Knight Roofing</div>
+  </div>
+  <h1>Interview templates</h1>
+  <div class="asof">One for canvassers and one for sales reps. Each is a 30-minute interview. Written December 7, 2026.</div>
+  <div class="actions">
+    <a href="/Good-Knight-Interview-Templates.pdf" download><i class="ic" data-i="list" data-s="20"></i>Download PDF</a>
+    <a class="ghost" href="javascript:window.print()"><i class="ic" data-i="pen" data-s="20"></i>Print</a>
+  </div>
+  <nav class="toc" aria-label="Sections"><a href="#canvasser">Canvasser interview</a><a href="#rep">Sales rep interview</a></nav>
+  <div class="callout warn">
+    <b class="t">Questions to stay away from</b>
+    <p>Do not ask about age, race, religion, marital or family status, pregnancy, health or disability, or national origin. You can ask whether they are legally authorized to work in the U.S., and whether they can do the schedule. Have your attorney review these templates before you use them.</p>
+  </div>
+<section id="canvasser" class="role">
+<h2>Canvasser interview<span class="tag">30 minutes</span></h2>
+<p class="kicker">Look for resilience, a good door presence, and someone who wants to be paid for results.</p>
+<p class="small">Pay for this role: $18 an hour, $75 per appointment set, $250 per signed job. Hired as a W-2 employee.</p>
+<div class="fill"><div>Candidate</div><div>Date</div><div>Interviewer</div></div>
+<h3>Interview flow</h3>
+<div class="tw"><table class="t"><thead><tr><th>Time</th><th>What happens</th></tr></thead><tbody><tr><td>0 to 3 min</td><td><b>Welcome.</b> Say who you are and describe the job: knocking doors in hail zones, noon to 8 p.m., outdoors in all weather. Start date is January 4.</td></tr><tr><td>3 to 8 min</td><td><b>Their story.</b> Questions 1 and 2. Let them talk and take notes.</td></tr><tr><td>8 to 16 min</td><td><b>Core questions.</b> Questions 3 to 8.</td></tr><tr><td>16 to 22 min</td><td><b>Door role-play.</b> You are the homeowner. They have 3 minutes to book a free roof inspection. Then say, "I’m not interested," and watch what they do.</td></tr><tr><td>22 to 27 min</td><td><b>Pay and logistics.</b> Explain pay: $18 an hour, $75 per appointment set, $250 per signed job. Confirm availability, a phone with data, and transportation. Ask for their questions.</td></tr><tr><td>27 to 30 min</td><td><b>Close.</b> Say what happens next and book it before they leave: a ride-along, a second step, or a decision date.</td></tr></tbody></table></div>
+<h3>Questions</h3>
+<p class="small">Ask every candidate the same questions in the same order, and score each answer right after. A strong answer is listed beside each question.</p>
+<div class="tw"><table class="t"><thead><tr><th>#</th><th>Ask</th><th>A strong answer sounds like</th></tr></thead><tbody><tr><td>1</td><td>Tell me about your last job. What did you do, and why did you leave?</td><td>Specific, takes responsibility, no blame, a clear reason for moving on.</td></tr><tr><td>2</td><td>Tell me about a time you heard "no" over and over. What did you do?</td><td>A real story, stayed positive, changed something, kept going.</td></tr><tr><td>3</td><td>What does a good day of knocking doors look like to you?</td><td>Talks about numbers: doors, conversations, appointments. Has a routine.</td></tr><tr><td>4</td><td>You’re outside from noon to 8 p.m., including cold days, heat, and weekends after a storm. How does that work for you?</td><td>Honest and comfortable with it. Has handled hard conditions before.</td></tr><tr><td>5</td><td>Tell me about a goal you hit. How did you track it?</td><td>Names the goal and the number, tracked progress, adjusted when behind.</td></tr><tr><td>6</td><td>A homeowner is rude to you at the door. What do you do?</td><td>Stays calm, stays polite, moves on, does not take it personally.</td></tr><tr><td>7</td><td>Have you worked for bonuses or commission? What did you like and dislike?</td><td>Understands that pay follows results and likes that. Not afraid of it.</td></tr><tr><td>8</td><td>What would make you quit in the first 60 days?</td><td>An honest answer that you can address. Not a long list of demands.</td></tr></tbody></table></div>
+<h3>Scoring sheet</h3>
+<p class="small">Score each line 1 (weak) to 5 (strong) as soon as the interview ends, before you talk to anyone else.</p>
+<div class="tw"><table class="t"><thead><tr><th>What you are scoring</th><th>Looks for</th><th class="sc">Score (1 to 5)</th></tr></thead><tbody><tr><td>Resilience</td><td>Bounces back from "no" and keeps going</td><td class="sc">&nbsp;</td></tr><tr><td>Communication at the door</td><td>Friendly, clear, asks for the appointment (role-play)</td><td class="sc">&nbsp;</td></tr><tr><td>Reliability</td><td>On time, has transportation and a working phone, available for the schedule</td><td class="sc">&nbsp;</td></tr><tr><td>Drive and goals</td><td>Talks in numbers, has a record of hitting targets</td><td class="sc">&nbsp;</td></tr><tr><td>Coachability</td><td>Takes feedback in the role-play without arguing</td><td class="sc">&nbsp;</td></tr><tr><td>Fit with the pay plan</td><td>Wants to be paid for results</td><td class="sc">&nbsp;</td></tr><tr><td><b>Total (out of 30)</b></td><td></td><td class="sc">&nbsp;</td></tr></tbody></table></div>
+<div class="callout"><b class="t">How to read the total</b><p><b>24 to 30:</b> strong. Offer a spot or book a ride-along.</p><p><b>18 to 23:</b> maybe. Book a second look or a ride-along before deciding.</p><p><b>Under 18:</b> pass.</p><p><span class="small">These cutoffs are a starting point. After the first month, compare scores to how each hire performs and adjust them.</span></p></div>
+<div class="callout warn"><b class="t">Red flags</b><ul class="plain"><li>Late or no-show to the interview, or no call to reschedule.</li><li>Blames every past boss or employer.</li><li>Cannot name a goal they hit or a number they tracked.</li><li>Argues or shuts down when given feedback in the role-play.</li><li>Will not commit to the schedule, evenings, or storm weekends.</li><li>No reliable way to get to the zone, or no phone with data.</li><li>Talks badly about customers.</li><li>Says they would promise a homeowner "the insurance will cover it" or offer to cover the deductible. Colorado law does not allow it.</li></ul></div>
+</section>
+<section id="rep" class="role">
+<h2>Sales rep interview<span class="tag">30 minutes</span></h2>
+<p class="kicker">Look for real numbers, a repeatable process, and good judgment on insurance claims.</p>
+<p class="small">The rep commission plan is not set yet. Do not quote commission to candidates until it is.</p>
+<div class="fill"><div>Candidate</div><div>Date</div><div>Interviewer</div></div>
+<h3>Interview flow</h3>
+<div class="tw"><table class="t"><thead><tr><th>Time</th><th>What happens</th></tr></thead><tbody><tr><td>0 to 3 min</td><td><b>Welcome.</b> Say who you are and describe the role: working hail zones, inspecting and closing, with a 60-minute response when homeowners are home.</td></tr><tr><td>3 to 8 min</td><td><b>Their numbers.</b> Question 1. Write down every number they give you.</td></tr><tr><td>8 to 18 min</td><td><b>Core questions.</b> Questions 2 to 9.</td></tr><tr><td>18 to 25 min</td><td><b>Role-play.</b> You are the homeowner after an inspection. They deliver the results and present options. Raise two objections: "I need to think about it," and "I’m getting other bids."</td></tr><tr><td>25 to 28 min</td><td><b>Logistics.</b> Availability for storm surge, vehicle, ladder, license and certifications. Do not quote commission until the plan is set.</td></tr><tr><td>28 to 30 min</td><td><b>Close.</b> Say what happens next and book it before they leave: references, a ride-along, or a decision date.</td></tr></tbody></table></div>
+<h3>Questions</h3>
+<p class="small">Ask every candidate the same questions in the same order, and score each answer right after. A strong answer is listed beside each question.</p>
+<div class="tw"><table class="t"><thead><tr><th>#</th><th>Ask</th><th>A strong answer sounds like</th></tr></thead><tbody><tr><td>1</td><td>Walk me through the last 12 months: leads worked, close rate, average job size, and where you ranked on the team.</td><td>Knows the numbers without looking them up. Honest about the weak ones.</td></tr><tr><td>2</td><td>Walk me through your process from a new lead to a signed contract.</td><td>A repeatable process with clear steps. Not "I just talk to people."</td></tr><tr><td>3</td><td>How do you run an inspection and explain damage to a homeowner?</td><td>Shows photos, marks the damage, explains in plain language, does not exaggerate.</td></tr><tr><td>4</td><td>Walk me through an insurance claim from filing to the adjuster meeting. What do you tell homeowners about the deductible?</td><td>Knows the steps. Never offers to waive or cover the deductible, and says so.</td></tr><tr><td>5</td><td>Tell me about a deal you lost. What did you learn?</td><td>A specific deal, takes ownership, changed something afterward.</td></tr><tr><td>6</td><td>A homeowner says "I need to think about it" or "I’m getting other bids." What do you say?</td><td>Asks what questions are unanswered, books the next step, does not pressure.</td></tr><tr><td>7</td><td>What do you do with leads that do not sign?</td><td>A follow-up system with set dates. Books the next meeting before leaving.</td></tr><tr><td>8</td><td>A canvasser hands you a lead. What do you need from them, and what do you do in the first hour?</td><td>Wants name, address, notes, and a confirmed time. Responds fast.</td></tr><tr><td>9</td><td>What numbers do you track every week, and what should a manager track?</td><td>Names a few: appointments kept, close rate, average job, response time.</td></tr></tbody></table></div>
+<h3>Scoring sheet</h3>
+<p class="small">Score each line 1 (weak) to 5 (strong) as soon as the interview ends, before you talk to anyone else.</p>
+<div class="tw"><table class="t"><thead><tr><th>What you are scoring</th><th>Looks for</th><th class="sc">Score (1 to 5)</th></tr></thead><tbody><tr><td>Track record</td><td>Real numbers that fit the role</td><td class="sc">&nbsp;</td></tr><tr><td>Process</td><td>Repeatable steps from lead to contract</td><td class="sc">&nbsp;</td></tr><tr><td>Inspection and claim knowledge</td><td>Knows damage and the claim process</td><td class="sc">&nbsp;</td></tr><tr><td>Closing skill</td><td>Handles objections and asks for the sale (role-play)</td><td class="sc">&nbsp;</td></tr><tr><td>Compliance judgment</td><td>Does not waive deductibles or overpromise</td><td class="sc">&nbsp;</td></tr><tr><td>Listening</td><td>Asks questions first and lets the homeowner talk</td><td class="sc">&nbsp;</td></tr><tr><td>Coachability and storm-surge fit</td><td>Takes feedback, is available when hail hits</td><td class="sc">&nbsp;</td></tr><tr><td><b>Total (out of 35)</b></td><td></td><td class="sc">&nbsp;</td></tr></tbody></table></div>
+<div class="callout"><b class="t">How to read the total</b><p><b>28 to 35:</b> strong. Check references and make an offer.</p><p><b>21 to 27:</b> maybe. Book a ride-along or a second interview.</p><p><b>Under 21:</b> pass.</p><p><span class="small">These cutoffs are a starting point. Adjust them after you compare scores to results.</span></p></div>
+<div class="callout warn"><b class="t">Red flags</b><ul class="plain"><li>Vague or inflated numbers that do not hold up when you ask follow-up questions.</li><li>Blames the leads, the company, or the weather for every miss.</li><li>Says they would cover or "work with" the deductible. Colorado law does not allow it.</li><li>Exaggerates damage in the role-play.</li><li>Talks over you or never asks the homeowner a question.</li><li>Speaks badly of past employers or customers.</li><li>No follow-up system for unsigned leads.</li><li>Will not give references.</li></ul></div>
+</section>
+</div>
+</body>
+</html>
