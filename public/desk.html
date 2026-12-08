@@ -151,6 +151,8 @@ details.group>summary::-webkit-details-marker{display:none}
         <div class="field"><label for="wDenied">Claims denied this week</label><input type="number" inputmode="numeric" min="0" id="wDenied"></div>
         <div class="field"><label for="wCancN">Jobs cancelled or rescinded</label><input type="number" inputmode="numeric" min="0" id="wCancN"></div>
         <div class="field"><label for="wCancAmt">Value cancelled ($)</label><input type="number" inputmode="decimal" min="0" id="wCancAmt"></div>
+        <div class="field"><label for="wDaysR">Days to sign, retail jobs (average)</label><input type="number" inputmode="decimal" min="0" id="wDaysR"></div>
+        <div class="field"><label for="wDaysI">Days to sign, insurance jobs (average)</label><input type="number" inputmode="decimal" min="0" id="wDaysI"></div>
       </div>
       <p class="note">Jobs in each AccuLynx stage right now:</p>
       <div class="fields">
@@ -473,8 +475,12 @@ details.group>summary::-webkit-details-marker{display:none}
   function loadWeekForm(){
     var wk = $('wStart').value, e = S.weekly[wk] || null, st = (e&&e.stages)||{};
     setVal('wDoors', e?e.doors:''); setVal('wSet', e?e.set:''); setVal('wSat', e?e.sat:''); setVal('wSold', e?e.sold:''); setVal('wPaid', e?e.paid:'');
-    setVal('wDone', e?e.done:''); setVal('wBack', e?e.back:''); setVal('wSoldC', e?e.soldC:''); setVal('wDenied', e?e.denied:''); setVal('wCancN', e?e.cancN:''); setVal('wCancAmt', e?e.cancAmt:'');
+    setVal('wDone', e?e.done:''); setVal('wBack', e?e.back:''); setVal('wSoldC', e?e.soldC:''); setVal('wDenied', e?e.denied:''); setVal('wCancN', e?e.cancN:''); setVal('wCancAmt', e?e.cancAmt:''); setVal('wDaysR', e?e.daysR:''); setVal('wDaysI', e?e.daysI:'');
     setVal('sClaim', e?st.claim:''); setVal('sSold', e?st.sold:''); setVal('sSched', e?st.sched:''); setVal('sInst', e?st.inst:''); setVal('sInv', e?st.inv:'');
+  }
+  function avgDays(field){
+    var v = Object.keys(S.weekly).map(function(k){ return Number(S.weekly[k][field])||0; }).filter(function(x){ return x>0; });
+    return v.length ? (Math.round(v.reduce(function(a,x){ return a+x; },0)/v.length*10)/10)+' days' : '—';
   }
   function renderWeekly(){
     if(!$('wStart').value) $('wStart').value = ymd(mondayOf(new Date()));
@@ -488,7 +494,9 @@ details.group>summary::-webkit-details-marker{display:none}
       statCard('Collected to date', money(p.paid), 'of '+money(goal)+' goal', '', trackHtml(p.paid, p.expPaid, goal)) +
       statCard('Canvass share of sold', gross>0?Math.round(soldC/gross*100)+'%':'—', 'your goal implies '+Math.round(t.canvShare)+'%') +
       statCard('Cancelled to date', gross>0?Math.round(canc/gross*100)+'%':'—', f0(cancN)+' jobs, '+money(canc)+' of sold value', gross>0&&canc/gross>0.1?'bad':'') +
-      statCard('Set to sat, latest week', conv, last?('assumption '+S.cfg.sit+'%'):'no weeks saved yet');
+      statCard('Set to sat, latest week', conv, last?('assumption '+S.cfg.sit+'%'):'no weeks saved yet') +
+      statCard('Days to sign, retail', avgDays('daysR'), 'inspection to signed, average of saved weeks') +
+      statCard('Days to sign, insurance', avgDays('daysI'), 'inspection to signed, average of saved weeks');
     $('weekHist').innerHTML = ents.length ? ents.map(function(x){
       var d=x.d, cv = d.set>0 ? Math.round(d.sat/d.set*100)+'%' : '—';
       return '<tr><td>'+esc(parseYmd(x.week).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+'</td><td class="num">'+f0(d.doors)+'</td><td class="num">'+f0(d.set)+'</td><td class="num">'+f0(d.sat)+'</td><td class="num">'+money(d.sold)+'</td><td class="num">'+money(d.soldC)+'</td><td class="num">'+money(d.cancAmt)+'</td><td class="num">'+money(d.paid)+'</td><td class="num">'+cv+'</td><td class="num">'+f0(d.back)+'</td></tr>';
@@ -577,7 +585,7 @@ details.group>summary::-webkit-details-marker{display:none}
   $('saveWeekly').addEventListener('click', async function(){
     var wk = $('wStart').value;
     if(!wk){ toast('Pick the Monday this week starts on.'); return; }
-    var data = {date:wk, doors:num('wDoors'), set:num('wSet'), sat:num('wSat'), sold:num('wSold'), paid:num('wPaid'), done:num('wDone'), back:num('wBack'), soldC:num('wSoldC'), denied:num('wDenied'), cancN:num('wCancN'), cancAmt:num('wCancAmt'),
+    var data = {date:wk, doors:num('wDoors'), set:num('wSet'), sat:num('wSat'), sold:num('wSold'), paid:num('wPaid'), done:num('wDone'), back:num('wBack'), soldC:num('wSoldC'), denied:num('wDenied'), cancN:num('wCancN'), cancAmt:num('wCancAmt'), daysR:num('wDaysR'), daysI:num('wDaysI'),
       stages:{claim:num('sClaim'), sold:num('sSold'), sched:num('sSched'), inst:num('sInst'), inv:num('sInv')}};
     dirty.weekly=false; S.weekly[wk]=data; renderAll();
     if(await persist('weekly', wk, data)) toast('Week saved.');
