@@ -139,6 +139,12 @@ details.group>summary::-webkit-details-marker{display:none}
       <button class="btn" id="savePulse">Save today</button>
     </div>
     <div class="panel">
+      <h3>Where to send the team this week</h3>
+      <p class="note">Front Range places with hail of 0.75 inch or more in the last 12 months, ranked by hail size, number of reports, and how close each storm is to a one-year mark. Many policies set a one-year notice window for wind and hail claims, so check each homeowner's own policy and never promise coverage. A report is a point, so scout the streets around it. Updates every Monday morning.</p>
+      <div id="targetList"><div class="empty">Loading…</div></div>
+      <button class="btn ghost" id="refreshTargets" style="margin-top:8px">Refresh now</button>
+    </div>
+    <div class="panel">
       <h3>This week so far</h3>
       <div class="tablewrap"><table><thead><tr><th>Day</th><th class="num">Doors</th><th class="num">Appts set</th><th class="num">Collected</th></tr></thead><tbody id="weekSoFar"></tbody></table></div>
     </div>
@@ -696,6 +702,30 @@ details.group>summary::-webkit-details-marker{display:none}
     renderQuiz();
   }
 
+
+  /* ---------- weekly targets ---------- */
+  var TARGETS = null;
+  function renderTargets(){
+    var el = $('targetList');
+    if(!TARGETS){ el.innerHTML = '<div class="empty">Loading…</div>'; return; }
+    if(TARGETS.error){ el.innerHTML = '<div class="empty">'+esc(TARGETS.error)+'</div>'; return; }
+    var t = TARGETS.targets||[];
+    if(!t.length){ el.innerHTML = '<div class="empty">No places matched.</div>'; return; }
+    el.innerHTML = t.map(function(x){
+      var cls = x.tag==='deadline close'||x.tag==='past 1 year' ? 'bad' : '';
+      return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0">'+
+        '<div><b>'+esc(x.name)+(x.county?', '+esc(x.county)+' Co.':'')+'</b><div class="note" style="margin:2px 0 0">'+esc(x.max)+'" max · '+x.count+' report'+(x.count===1?'':'s')+' · '+esc(x.newest)+' · <span class="'+cls+'">'+esc(x.tag)+(x.daysLeft>0?' ('+x.daysLeft+' days to the one-year mark)':'')+'</span></div></div>'+
+        '<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+x.lat+','+x.lon+'">Directions</a></div>';
+    }).join('') + (TARGETS.notLoaded ? '<p class="note" style="margin-top:8px">Some days are still loading ('+esc(TARGETS.notLoaded)+'). Tap Refresh now again to fill them in.</p>' : '') +
+      '<p class="note" style="margin-top:8px">Built '+esc(String(TARGETS.builtAt||'').slice(0,10))+'.</p>';
+  }
+  async function loadTargets(refresh){
+    if(refresh) $('targetList').innerHTML = '<div class="empty">Checking storm reports for the last 12 months. This can take 15 seconds…</div>';
+    try{ var r = await afetch('/api/weekly-targets'+(refresh?'?refresh=1':'')); TARGETS = await r.json(); if(!r.ok && !TARGETS.error) TARGETS = {error:'Could not load. Try again.'}; }
+    catch(e){ TARGETS = {error:'Could not load. Check your connection.'}; }
+    renderTargets();
+  }
+
   /* ---------- events ---------- */
   function showTab(name){
     document.querySelectorAll('nav.tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab===name?'true':'false'); });
@@ -823,14 +853,16 @@ details.group>summary::-webkit-details-marker{display:none}
       var d = await r.json().catch(function(){return {};});
       if(!r.ok) throw new Error(d.error||'Could not sign in.');
       try{ localStorage.setItem('gk:mgr', d.token); }catch(x){}
-      $('loginPw').value=''; $('loginGate').hidden=true; loadAll(); loadSurvey(); loadQuiz();
+      $('loginPw').value=''; $('loginGate').hidden=true; loadAll(); loadSurvey(); loadQuiz(); loadTargets(false);
     }catch(err){ $('loginMsg').textContent = err.message; }
   });
+
+  $('refreshTargets').addEventListener('click', function(){ loadTargets(true); });
 
   function renderAll(){ renderPace(); renderToday(); renderWeekly(); renderCulture(); renderQuiz(); renderChecklist(); renderBonus(); renderSetup(); }
 
   /* ---------- boot ---------- */
-  renderAll(); loadSurvey(); loadQuiz();
+  renderAll(); loadSurvey(); loadQuiz(); loadTargets(false);
   var savedTab = 'today'; try{ savedTab = localStorage.getItem('gk:tab') || 'today'; }catch(e){}
   var hashTab = (location.hash||'').slice(1); if(document.getElementById('tab-'+hashTab)) savedTab = hashTab;
   if(document.getElementById('tab-'+savedTab)) showTab(savedTab);
