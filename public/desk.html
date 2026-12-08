@@ -640,7 +640,7 @@ details.group>summary::-webkit-details-marker{display:none}
     var rk = allReps().join('|')+'|'+curMonth();
     if(!dirty.culture && rk+JSON.stringify(S.culture[curMonth()]||{}) !== renderCulture.last){ renderCulture.last = rk+JSON.stringify(S.culture[curMonth()]||{}); loadCultureForm(); }
     var m = curMonth(), a = cultureAvg(m);
-    function card(label, arr){ var v = avgOf(arr); return statCard(label, v===null?'—':v+' / 5', a.n+' people rated', v!==null&&v<3?'bad':''); }
+    function card(label, arr){ var v = avgOf(arr); return statCard(label, v===null?'—':v+' / 5', a.n+(a.n===1?' person rated':' people rated'), v!==null&&v<3?'bad':''); }
     $('cultureStats').innerHTML = card('Attendance, team average', a.att) + card('Training, team average', a.trn) + card('Process, team average', a.proc) + statCard('Helped a teammate', String(a.help), 'times this month');
     $('surveyLink').value = location.origin + '/survey.html';
     var sv = S.survey;
