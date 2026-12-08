@@ -35,7 +35,7 @@
   <div class="brand"><i class="ic" data-i="shield" data-s="22"></i>Good Knight Roofing</div>
   <h1>How do you like to be coached?</h1>
   <div id="intro">
-    <p class="lede">Ten quick questions. There are no right or wrong answers, and it is not a test you can fail. Your manager uses your answers to coach you the way that works for you. Your name and result are shared with your manager.</p>
+    <p class="lede">22 short questions, about 6 minutes. The first 10 are about how you like to be coached. The last 12 are about how you work at the door. Be honest, because your manager uses your answers to coach you. Your name and results are shared with your manager.</p>
     <div class="field"><label for="nm">Your first and last name</label><input type="text" id="nm" autocomplete="name" maxlength="60"></div>
     <button class="go" id="start" disabled>Start</button>
   </div>
@@ -46,7 +46,7 @@
     <div class="err" id="err" role="alert"></div>
   </div>
   <div id="out" hidden></div>
-  <p class="fine">This shows how you prefer to be coached today. It is not a personality label and it is never used to decide whether someone is hired or let go. You can retake it in 90 days.</p>
+  <p class="fine">This shows how you prefer to be coached and how you work today. It is not a personality label. It is one input among many, and it is never the only reason someone is hired or let go. You can retake it in 90 days.</p>
 </div>
 <script>
 (function(){
@@ -69,31 +69,53 @@
    ['When you are doing well, you want your manager to:',{direct:'Tell me what to keep doing.',teach:'Teach me the next level.',coach:'Ask what is working so I can repeat it.',challenge:'Raise my target.',support:'Recognize me for it.'}],
    ['When you make a mistake, you want your manager to:',{direct:'Correct it right away, plainly.',teach:'Show me the right way.',coach:'Let me work out what happened.',challenge:'Expect me to fix it and not repeat it.',support:'Not make me feel bad, and help me move on.'}]
   ];
-  var KEYS = Object.keys(M), scores = {}, i = 0, picks = [], order = [];
+
+  var T = [
+   ['resilience','It is 3 pm. You have knocked 40 doors with no appointments and it starts to rain. You:',[['Call it a day. Today is not working.',1],['Finish the street you are on, then head in.',2],['Keep going, but slow down and wait out the weather.',3],['Keep your pace, treat each door as a fresh start, and finish your target.',4]]],
+   ['resilience','A homeowner is rude and slams the door. The next house is right there. You:',[['Stew on it for a few houses.',1],['Take a few minutes to shake it off before the next door.',2],['Shake it off and knock the next door right away.',3],['Shake it off, knock the next door, and think of one thing to say differently.',4]]],
+   ['accountability','You missed your appointment goal for the week. Your honest first thought is:',[['The weather and the territory made it impossible.',1],['Some of it was out of my control, some of it was me.',2],['Most of it was on me, and I can name what I would change.',3],['It is on me. I know what I will change and I will tell my manager before they ask.',4]]],
+   ['accountability','You forgot to log a set appointment in the CRM before you went home. You:',[['Hope it is fine and fix it only if someone asks.',1],['Add it tomorrow when I remember.',2],['Add it as soon as I remember, even late at night.',3],['Add it right away and set a reminder so it does not happen again.',4]]],
+   ['competition','Another canvasser is ahead of you on the team board. You:',[['Do not pay attention to the board.',1],['Feel annoyed, but it does not change what I do.',2],['Want to catch up and work harder this week.',3],['Ask what they are doing differently and make a plan to pass them.',4]]],
+   ['competition','A team contest with a prize starts Monday. You:',[['Would rather there was not one.',1],['Join in if it is easy.',2],['Want to win and push harder.',3],['Want to win, and want the whole team to hit the goal too.',4]]],
+   ['optimism','Leads are thin this month because storm season is slow. You:',[['Expect a bad month.',1],['Worry, but keep working.',2],['Expect it to turn and keep working.',3],['Focus on what I control, like more doors and better follow-up, and expect that to pay off.',4]]],
+   ['optimism','You are new and not booking appointments yet. You:',[['Wonder if this job is for me.',1],['Feel discouraged but stick with it.',2],['Believe it will click if I keep practicing.',3],['Pick one thing to improve each day and expect the results to follow.',4]]],
+   ['numbers','How closely do you track your own numbers (doors, conversations, appointments)?',[['I do not. I just work.',1],['I look at them when someone asks.',2],['I check them at the end of the day.',3],['I know them during the day and use them to decide what to change.',4]]],
+   ['numbers','Your appointment rate drops. You:',[['Figure it is luck and keep going.',1],['Ask my manager what is wrong.',2],['Look at my numbers to see where it dropped.',3],['Find where in the conversation I lose people, try one change, and track whether it works.',4]]],
+   ['integrity','A homeowner asks, "Will insurance pay for all of it?" You are not sure, and you need the appointment. You:',[['Say yes. It gets the appointment.',1],['Say "probably" to keep it positive.',2],['Change the subject back to booking the inspection.',3],['Say I cannot promise anything, the inspection will show what is there, and the decision is theirs.',4]]],
+   ['integrity','You notice a mistake in your own report that makes your numbers look better. No one has noticed. You:',[['Leave it. Numbers are numbers.',1],['Leave it for now and fix it if asked.',2],['Fix it the next time I update.',3],['Tell my manager and fix it today.',4]]]
+  ];
+  var KEYS = Object.keys(M), scores = {}, i = 0, picks = [], order = [], tpicks = [], total = Q.length + T.length;
   function $(id){ return document.getElementById(id); }
   function shuffle(a){ a=a.slice(); for(var k=a.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=a[k]; a[k]=a[j]; a[j]=t; } return a; }
   $('nm').addEventListener('input', function(){ $('start').disabled = $('nm').value.trim().length < 3; });
   $('start').addEventListener('click', function(){ $('intro').hidden = true; $('quiz').hidden = false; show(); });
   function show(){
-    var q = Q[i]; $('qt').textContent = q[0]; $('cnt').textContent = 'Question '+(i+1)+' of '+Q.length; $('barI').style.width = (i/Q.length*100)+'%';
-    if(!order[i]) order[i] = shuffle(KEYS);
+    var inT = i >= Q.length, q = inT ? T[i-Q.length] : Q[i];
+    $('qt').textContent = inT ? q[1] : q[0]; $('cnt').textContent = 'Question '+(i+1)+' of '+total+(inT?' · Work style':''); $('barI').style.width = (i/total*100)+'%';
     $('opts').innerHTML = '';
-    order[i].forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.textContent=q[1][k]; b.addEventListener('click', function(){ pick(k); }); $('opts').appendChild(b); });
+    if(!inT){
+      if(!order[i]) order[i] = shuffle(KEYS);
+      order[i].forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.textContent=q[1][k]; b.addEventListener('click', function(){ pick(k); }); $('opts').appendChild(b); });
+    } else {
+      if(!order[i]) order[i] = shuffle([0,1,2,3]);
+      order[i].forEach(function(n){ var b=document.createElement('button'); b.type='button'; b.textContent=q[2][n][0]; b.addEventListener('click', function(){ pick(q[2][n][1]); }); $('opts').appendChild(b); });
+    }
     $('back').hidden = i===0; $('err').textContent='';
   }
-  function pick(k){ picks[i]=k; if(i<Q.length-1){ i++; show(); } else finish(); }
+  function pick(v){ if(i<Q.length) picks[i]=v; else tpicks[i-Q.length]=v; if(i<total-1){ i++; show(); } else finish(); }
   $('back').addEventListener('click', function(){ if(i>0){ i--; show(); } });
   async function finish(){
     KEYS.forEach(function(k){ scores[k]=0; }); picks.forEach(function(k){ scores[k]++; });
+    var traits = {}; T.forEach(function(q,n){ traits[q[0]] = (traits[q[0]]||0) + tpicks[n]; });
     $('quiz').hidden = true;
     var ranked = KEYS.slice().sort(function(a,b){ return scores[b]-scores[a]; }), p = ranked[0], s = scores[ranked[1]]>0 ? ranked[1] : null;
     try{
-      var r = await fetch('/api/quiz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('nm').value.trim(),scores:scores})});
+      var r = await fetch('/api/quiz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('nm').value.trim(),scores:scores,traits:traits})});
       if(!r.ok){ var d=await r.json().catch(function(){return {};}); throw new Error(d.error||'Could not save.'); }
-    }catch(e){ $('quiz').hidden=false; $('err').textContent=e.message+' Tap an answer to try again.'; i=Q.length-1; show(); return; }
+    }catch(e){ $('quiz').hidden=false; $('err').textContent=e.message+' Tap an answer to try again.'; i=total-1; show(); return; }
     var h = '<div class="res"><p style="margin:0;color:var(--dim)">You like to be coached in a</p><h2>'+M[p].n+' style</h2><p>'+M[p].line+'</p>';
     if(s) h += '<p><b>Second:</b> '+M[s].n+'. '+M[s].line+'</p>';
-    h += '<p>Your manager has your result. Tell them what works for you in your own words too.</p></div>';
+    h += '<p>Your manager also has your work-style answers, to plan your first weeks with you. Tell them what works for you in your own words too.</p></div>';
     $('out').innerHTML = h; $('out').hidden = false;
   }
 })();

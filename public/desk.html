@@ -661,6 +661,23 @@ details.group>summary::-webkit-details-marker{display:none}
     challenge:{n:'Challenge',tip:['Set a stretch target and say it out loud.','Be honest and plain about slipped standards.','Use a scoreboard or friendly competition.','Do not over-cushion. Respect their ability to take it.']},
     support:{n:'Support',tip:['Start with how they are doing, then the numbers.','Give hard feedback in private, never in front of the group.','Point out specific wins before the fix.','Check in after a bad day or a rough week.']}
   };
+
+  var TRAIT = {
+    resilience:{n:'Resilience at the door',cue:'Role-play the "no" responses and pair them with a senior canvasser for their first weeks.'},
+    accountability:{n:'Accountability',cue:'Have them tell you their own plan at the end of each day, and follow up on it.'},
+    competition:{n:'Competitiveness',cue:'Use personal bests and small goals, not only the team board.'},
+    optimism:{n:'Optimism',cue:'Point out their small wins daily, and review what is working each week.'},
+    numbers:{n:'Numbers focus',cue:'Walk through their own doors, conversations and appointments with them every week.'},
+    integrity:{n:'Integrity',cue:'Re-train the no-promises rule now, and ask for a real example in the interview. Watch this one closely.'}
+  };
+  function band(v){ return v>=7 ? ['Strength','good'] : v>=5 ? ['Solid',''] : ['Build','bad']; }
+  function traitHtml(h){
+    if(!h.traits) return '';
+    var keys = Object.keys(TRAIT), low = keys.filter(function(k){ return h.traits[k] < 5; });
+    return '<p class="note" style="margin:10px 0 4px"><b>Door readiness</b> (not pass or fail; use with the interview score)</p>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">'+keys.map(function(k){ var b = band(h.traits[k]); return '<span class="'+b[1]+'" style="border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:13px;background:var(--surface)">'+esc(TRAIT[k].n)+': '+b[0]+'</span>'; }).join('')+'</div>'+
+      (low.length ? '<ul style="margin:0 0 6px 18px;padding:0">'+low.map(function(k){ return '<li><b>'+esc(TRAIT[k].n)+':</b> '+esc(TRAIT[k].cue)+'</li>'; }).join('')+'</ul>' : '<p class="note" style="margin:0">No gaps flagged.</p>');
+  }
   var QUIZ = [];
   function daysSince(d){ return Math.floor((Date.now() - new Date(d+'T12:00:00').getTime())/86400000); }
   function renderQuiz(){
@@ -671,7 +688,7 @@ details.group>summary::-webkit-details-marker{display:none}
       return '<div class="panel" style="background:var(--surface-2)"><h4>'+esc(p.name)+'</h4>'+
         '<p class="note" style="margin:4px 0 8px">Prefers: <b>'+t.n+'</b>'+(t2?', then '+t2.n:'')+' &middot; taken '+esc(h.date)+(age>=90?' &middot; <b class="bad">retake due</b>':'')+'</p>'+
         '<ul style="margin:0 0 6px 18px;padding:0">'+t.tip.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
-        (t2?'<p class="note" style="margin:6px 0 0">Also helps: '+esc(t2.tip[0])+'</p>':'')+'</div>';
+        (t2?'<p class="note" style="margin:6px 0 0">Also helps: '+esc(t2.tip[0])+'</p>':'')+traitHtml(h)+'</div>';
     }).join('');
   }
   async function loadQuiz(){
