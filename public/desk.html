@@ -107,6 +107,7 @@ details.group>summary::-webkit-details-marker{display:none}
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button role="tab" data-tab="today" aria-selected="true">Today</button>
     <button role="tab" data-tab="weekly" aria-selected="false">Weekly</button>
+    <button role="tab" data-tab="culture" aria-selected="false">Culture</button>
     <button role="tab" data-tab="checklist" aria-selected="false">Checklist</button>
     <button role="tab" data-tab="bonus" aria-selected="false">Bonus</button>
     <button role="tab" data-tab="reference" aria-selected="false">Reference</button>
@@ -170,6 +171,27 @@ details.group>summary::-webkit-details-marker{display:none}
     <div class="panel">
       <h3>History</h3>
       <div class="tablewrap"><table><thead><tr><th>Week of</th><th class="num">Doors</th><th class="num">Set</th><th class="num">Sat</th><th class="num">Sold</th><th class="num">Canvass</th><th class="num">Cancelled</th><th class="num">Collected</th><th class="num">Set&rarr;Sat</th><th class="num">Callbacks</th></tr></thead><tbody id="weekHist"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-culture">
+    <div class="pagehead"><h2>Culture scorecard</h2><p class="sub">One review a month. Rate each person on what you saw, then check the team survey. Use it to coach, not to punish.</p></div>
+    <div class="stats" id="cultureStats"></div>
+    <div class="panel">
+      <h3>Monthly review</h3>
+      <p class="note">Score 1 (weak) to 5 (strong). Attendance: Monday meeting, clock-ins, training. Training: showed up and took part in role-play. Process: same-day CRM updates, confirmation texts, follow-up booked before leaving. Pod leads can add what they saw in the note.</p>
+      <div class="fields"><div class="field"><label for="cMonth">Month</label><input type="month" id="cMonth"></div></div>
+      <div id="cultureRows"></div>
+      <button class="btn" id="saveCulture">Save month</button>
+    </div>
+    <div class="panel">
+      <h3>Team survey</h3>
+      <p class="note">Three anonymous questions. Send the link to the team once a month. Results show only as averages once 5 people have answered, so nobody can be picked out.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <input type="text" id="surveyLink" readonly style="flex:1 1 260px;width:auto">
+        <button class="btn ghost" id="copySurvey">Copy link</button>
+      </div>
+      <div class="stats" id="surveyStats"></div>
     </div>
   </section>
 
@@ -285,14 +307,14 @@ details.group>summary::-webkit-details-marker{display:none}
     ['sit','Set to sat (%)'],['close','Sat to sold (%)'],['doors','Doors per appointment set'],
     ['reps','Active canvassers'],['weeks','Selling weeks per year'],['lag','Sold to paid (weeks)'],['bonus','Bonus per appt set ($)']
   ];
-  var S = { cfg:null, checks:{}, tasks:[], periods:[], pulse:{}, weekly:{}, apiReps:[] };
-  var dirty = {today:false, weekly:false, setup:false, bonus:false};
+  var S = { cfg:null, checks:{}, tasks:[], periods:[], pulse:{}, weekly:{}, culture:{}, survey:null, apiReps:[] };
+  var dirty = {today:false, weekly:false, setup:false, bonus:false, culture:false};
   var inflight = 0;
   function mkCfg(d){ var c = Object.assign({}, DEFAULTS, d||{}); c.roster = (c.roster||[]).slice(); c.season = (c.season&&c.season.length===12 ? c.season : DEFAULTS.season).slice(); return c; }
   S.cfg = mkCfg();
 
   /* ---------- persistence (Netlify DB via /api/desk) ---------- */
-  function pathFor(kind, key){ return (kind==='pulse'||kind==='weekly') ? kind+'/'+key : 'gk/'+kind; }
+  function pathFor(kind, key){ return (kind==='pulse'||kind==='weekly'||kind==='culture') ? kind+'/'+key : 'gk/'+kind; }
   async function persist(kind, key, data){
     inflight++;
     try{
@@ -316,7 +338,8 @@ details.group>summary::-webkit-details-marker{display:none}
     if(inflight>0) return;
     try{
       var res = await Promise.all([getDoc('gk/cfg'), getDoc('gk/checks'), getDoc('gk/tasks'), getDoc('gk/bonus'), getPrefix('pulse/'), getPrefix('weekly/'),
-        fetch('/api/reps').then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })]);
+        fetch('/api/reps').then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; }),
+        getPrefix('culture/').catch(function(){ return {}; })]);
       if(inflight>0) return;
       if(res[0]) S.cfg = mkCfg(res[0]);
       if(res[1]) S.checks = res[1].map||{};
@@ -324,6 +347,7 @@ details.group>summary::-webkit-details-marker{display:none}
       if(res[3]) S.periods = res[3].periods||[];
       S.pulse = res[4]; S.weekly = res[5];
       S.apiReps = (res[6]||[]).map(function(r){ return r.name; });
+      S.culture = res[7]||{};
       renderAll();
     }catch(e){ toast('Could not load saved data. Reload the page.'); }
   }
@@ -560,6 +584,46 @@ details.group>summary::-webkit-details-marker{display:none}
     $('seasonSum').textContent = 'Total '+f1(t)+'%'+(Math.abs(t-100)>0.5?' (the app scales it to 100%)':'');
   }
 
+
+  /* ---------- culture scorecard ---------- */
+  var CKEYS = [['att','Attendance and on time'],['trn','Training and role-play'],['proc','Process (CRM, texts, follow-up)']];
+  function curMonth(){ return $('cMonth').value || ymd(new Date()).slice(0,7); }
+  function selOpts(v){ var o='<option value="">—</option>'; for(var i=1;i<=5;i++) o+='<option value="'+i+'"'+(Number(v)===i?' selected':'')+'>'+i+'</option>'; return o; }
+  function loadCultureForm(){
+    var m = curMonth(), saved = (S.culture[m]&&S.culture[m].people)||{}, reps = allReps();
+    $('cultureRows').innerHTML = reps.length ? reps.map(function(r,i){
+      var d = saved[r]||{};
+      return '<div class="panel" style="background:var(--surface-2)" data-name="'+esc(r)+'"><h4 style="margin-bottom:10px">'+esc(r)+'</h4><div class="fields">'+
+        CKEYS.map(function(k){ return '<div class="field"><label for="cu-'+i+'-'+k[0]+'">'+k[1]+'</label><select id="cu-'+i+'-'+k[0]+'" data-k="'+k[0]+'">'+selOpts(d[k[0]])+'</select></div>'; }).join('')+
+        '<div class="field"><label for="cu-'+i+'-help">Helped a teammate (times)</label><input type="number" inputmode="numeric" min="0" id="cu-'+i+'-help" data-k="help" value="'+(d.help===undefined?'':esc(d.help))+'"></div></div>'+
+        '<div class="field"><label for="cu-'+i+'-note">Pod lead note</label><input type="text" maxlength="300" id="cu-'+i+'-note" data-k="note" value="'+esc(d.note||'')+'"></div></div>';
+    }).join('') : '<div class="empty">Add canvassers on the Setup tab first.</div>';
+  }
+  function cultureAvg(m){
+    var people = (S.culture[m]&&S.culture[m].people)||{}, out = {att:[],trn:[],proc:[],help:0,n:0};
+    Object.keys(people).forEach(function(n){ var d=people[n]; var any=false;
+      ['att','trn','proc'].forEach(function(k){ if(Number(d[k])>0){ out[k].push(Number(d[k])); any=true; } });
+      out.help += Number(d.help)||0; if(any) out.n++; });
+    return out;
+  }
+  function avgOf(a){ return a.length ? (Math.round(a.reduce(function(x,y){return x+y;},0)/a.length*10)/10) : null; }
+  function renderCulture(){
+    if(!$('cMonth').value) $('cMonth').value = ymd(new Date()).slice(0,7);
+    var rk = allReps().join('|')+'|'+curMonth();
+    if(!dirty.culture && rk+JSON.stringify(S.culture[curMonth()]||{}) !== renderCulture.last){ renderCulture.last = rk+JSON.stringify(S.culture[curMonth()]||{}); loadCultureForm(); }
+    var m = curMonth(), a = cultureAvg(m);
+    function card(label, arr){ var v = avgOf(arr); return statCard(label, v===null?'—':v+' / 5', a.n+' people rated', v!==null&&v<3?'bad':''); }
+    $('cultureStats').innerHTML = card('Attendance, team average', a.att) + card('Training, team average', a.trn) + card('Process, team average', a.proc) + statCard('Helped a teammate', String(a.help), 'times this month');
+    $('surveyLink').value = location.origin + '/survey.html';
+    var sv = S.survey;
+    if(!sv){ $('surveyStats').innerHTML = '<div class="empty">Survey results load here.</div>'; }
+    else if(sv.hidden){ $('surveyStats').innerHTML = statCard('Answers so far', String(sv.n), 'Results show after '+sv.minShown+' people answer'); }
+    else { $('surveyStats').innerHTML = statCard('Would recommend working here', sv.recommend+' / 10', sv.n+' answers') + statCard('Knows what is expected', sv.expectations+' / 5', sv.n+' answers', sv.expectations<3?'bad':'') + statCard('Feels supported by manager', sv.support+' / 5', sv.n+' answers', sv.support<3?'bad':''); }
+  }
+  async function loadSurvey(){
+    try{ var r = await fetch('/api/survey?month='+encodeURIComponent(curMonth())); if(r.ok){ S.survey = await r.json(); renderCulture(); } }catch(e){}
+  }
+
   /* ---------- events ---------- */
   function showTab(name){
     document.querySelectorAll('nav.tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab===name?'true':'false'); });
@@ -656,7 +720,27 @@ details.group>summary::-webkit-details-marker{display:none}
     S.cfg.roster.splice(+i,1); renderAll(); saveCfg();
   });
 
-  function renderAll(){ renderPace(); renderToday(); renderWeekly(); renderChecklist(); renderBonus(); renderSetup(); }
+  $('tab-culture').addEventListener('input', function(e){ if(e.target.id!=='cMonth' && e.target.id!=='surveyLink') dirty.culture = true; });
+  $('cMonth').addEventListener('change', function(){ dirty.culture=false; renderCulture.last=null; S.survey=null; renderAll(); loadSurvey(); });
+  $('saveCulture').addEventListener('click', async function(){
+    var m = curMonth(), people = {};
+    $('cultureRows').querySelectorAll('[data-name]').forEach(function(card){
+      var d = {};
+      card.querySelectorAll('[data-k]').forEach(function(el){
+        var k = el.dataset.k, v = el.value.trim();
+        if(k==='note') d.note = v.slice(0,300); else if(v!=='') d[k] = Number(v);
+      });
+      people[card.dataset.name] = d;
+    });
+    var data = {month:m, people:people};
+    dirty.culture=false; S.culture[m]=data; renderCulture.last=null; renderAll();
+    if(await persist('culture', m, data)) toast('Month saved.');
+  });
+  $('copySurvey').addEventListener('click', async function(){
+    try{ await navigator.clipboard.writeText($('surveyLink').value); toast('Link copied.'); }catch(e){ $('surveyLink').select(); toast('Press and hold to copy the link.'); }
+  });
+
+  function renderAll(){ renderPace(); renderToday(); renderWeekly(); renderCulture(); renderChecklist(); renderBonus(); renderSetup(); }
 
   /* ---------- boot ---------- */
   renderAll();

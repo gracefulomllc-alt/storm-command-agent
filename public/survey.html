@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Good Knight — Team check-in</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; padding:0 16px 72px; }
+  .wrap { max-width:560px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:8px; color:var(--brass); font-family:var(--display); font-weight:600; font-size:15px; padding:18px 0 4px; }
+  h1 { margin:14px 0 6px; font-size:30px; }
+  .lede { color:var(--dim); font-size:16px; line-height:1.55; margin:0 0 22px; }
+  .q { margin:0 0 26px; }
+  .q h2 { font-size:19px; margin:0 0 4px; font-family:var(--display); }
+  .q .ends { display:flex; justify-content:space-between; color:var(--dim); font-size:13px; margin:0 0 8px; }
+  .scale { display:grid; gap:8px; }
+  .scale.ten { grid-template-columns:repeat(5,1fr); }
+  .scale.five { grid-template-columns:repeat(5,1fr); }
+  .scale button { font:inherit; font-size:18px; font-weight:600; min-height:52px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; }
+  .scale button[aria-pressed="true"] { background:var(--primary); color:var(--on-primary); border-color:var(--primary); }
+  .scale button:focus-visible { outline:3px solid var(--brass-fill); outline-offset:2px; }
+  .send { width:100%; min-height:54px; font:inherit; font-size:17px; font-weight:600; border-radius:8px; border:none; background:var(--primary); color:var(--on-primary); cursor:pointer; }
+  .send[disabled] { opacity:.45; cursor:not-allowed; }
+  .msg { margin:14px 0 0; font-size:15px; line-height:1.5; }
+  .msg.err { color:var(--danger); }
+  .done { border:1px solid var(--line); border-left:4px solid var(--brass-fill); background:var(--surface); border-radius:0 8px 8px 0; padding:18px; }
+  .done h2 { margin:0 0 6px; font-family:var(--display); font-size:22px; }
+  .fine { color:var(--dim); font-size:13px; line-height:1.5; margin-top:18px; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css">
+<script src="/gk.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><i class="ic" data-i="shield" data-s="22"></i>Good Knight Roofing</div>
+  <h1>Team check-in</h1>
+  <p class="lede">Three quick questions, once a month. We don't ask for your name and nobody sees your answer on its own. Results only show as team averages once at least 5 people have answered.</p>
+
+  <form id="f" novalidate>
+    <div class="q">
+      <h2>Would you recommend working here to a friend?</h2>
+      <div class="ends"><span>1 = not at all</span><span>10 = definitely</span></div>
+      <div class="scale ten" data-q="recommend"></div>
+    </div>
+    <div class="q">
+      <h2>Do you know what is expected of you each week?</h2>
+      <div class="ends"><span>1 = not really</span><span>5 = completely</span></div>
+      <div class="scale five" data-q="expectations"></div>
+    </div>
+    <div class="q">
+      <h2>Do you feel supported by your manager?</h2>
+      <div class="ends"><span>1 = not at all</span><span>5 = fully</span></div>
+      <div class="scale five" data-q="support"></div>
+    </div>
+    <button class="send" id="send" type="submit" disabled>Send my answers</button>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </form>
+
+  <div class="done" id="done" hidden>
+    <h2>Thank you.</h2>
+    <p style="margin:0;line-height:1.5">Your answers are in. You can close this page.</p>
+  </div>
+  <p class="fine">This page does not record your name. Anyone with the link can answer, so please answer once a month.</p>
+</div>
+<script>
+(function(){
+  var A = {}, ranges = {recommend:10, expectations:5, support:5};
+  var key = 'gk:survey:' + new Date().toISOString().slice(0,7);
+  document.querySelectorAll('.scale').forEach(function(el){
+    var q = el.dataset.q, n = ranges[q];
+    for(var i=1;i<=n;i++){
+      var b = document.createElement('button'); b.type='button'; b.textContent=i; b.setAttribute('aria-pressed','false'); b.setAttribute('aria-label', i+' out of '+n);
+      b.addEventListener('click', (function(v,btn){ return function(){
+        A[q]=v; el.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x===btn?'true':'false'); });
+        document.getElementById('send').disabled = !(A.recommend && A.expectations && A.support);
+      }; })(i,b));
+      el.appendChild(b);
+    }
+  });
+  try{ if(localStorage.getItem(key)){ document.getElementById('f').hidden=true; document.getElementById('done').hidden=false; document.querySelector('#done p').textContent='You already answered this month. Thank you.'; } }catch(e){}
+  document.getElementById('f').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var msg = document.getElementById('msg'), btn = document.getElementById('send');
+    msg.className='msg'; msg.textContent=''; btn.disabled=true;
+    try{
+      var r = await fetch('/api/survey', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(A)});
+      if(!r.ok){ var d = await r.json().catch(function(){return {};}); throw new Error(d.error||'Could not send. Try again.'); }
+      try{ localStorage.setItem(key,'1'); }catch(e){}
+      document.getElementById('f').hidden=true; document.getElementById('done').hidden=false;
+    }catch(err){ msg.className='msg err'; msg.textContent=err.message; btn.disabled=false; }
+  });
+})();
+</script>
+</body>
+</html>

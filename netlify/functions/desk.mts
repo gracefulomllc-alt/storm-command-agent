@@ -7,8 +7,8 @@ import { getDatabase } from "@netlify/database";
 
 const db = getDatabase();
 
-const PATH_RE = /^(gk\/(cfg|checks|tasks|bonus)|(pulse|weekly)\/\d{4}-\d{2}-\d{2})$/;
-const PREFIX_RE = /^(pulse|weekly)\/$/;
+const PATH_RE = /^(gk\/(cfg|checks|tasks|bonus)|(pulse|weekly)\/\d{4}-\d{2}-\d{2}|culture\/\d{4}-\d{2})$/;
+const PREFIX_RE = /^(pulse|weekly|culture)\/$/;
 const MAX_BYTES = 200_000;
 
 export default async (req: Request) => {
