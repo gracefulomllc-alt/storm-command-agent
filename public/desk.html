@@ -98,6 +98,16 @@ details.group>summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
+<div id="loginGate" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px">
+  <form id="loginForm" style="width:100%;max-width:380px" class="panel">
+    <h2 style="margin-bottom:6px">Manager Desk</h2>
+    <p class="note">This page is for managers only. Enter the manager password.</p>
+    <div class="field"><label for="loginPw">Password</label><input type="password" id="loginPw" autocomplete="current-password"></div>
+    <button class="btn" type="submit" style="margin-top:12px;width:100%">Sign in</button>
+    <p class="note" id="loginMsg" role="alert" style="margin:10px 0 0;color:var(--warn)"></p>
+  </form>
+</div>
+
 <div class="wrap">
   <header class="top">
     <h1>Manager Desk</h1>
@@ -296,6 +306,15 @@ details.group>summary::-webkit-details-marker{display:none}
 
 <script>
 (function(){
+
+  /* ---------- manager login ---------- */
+  function afetch(url, opts){
+    opts = opts || {}; opts.headers = Object.assign({}, opts.headers);
+    var t = ''; try{ t = localStorage.getItem('gk:mgr') || ''; }catch(e){}
+    if(t) opts.headers.Authorization = 'Bearer '+t;
+    return fetch(url, opts).then(function(r){ if(r.status===401) showLogin(); return r; });
+  }
+  function showLogin(){ var el = document.getElementById('loginGate'); if(el) el.hidden = false; var i = document.getElementById('loginPw'); if(i) i.focus(); }
   var $ = function(id){ return document.getElementById(id); };
   var esc = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
   var f0 = function(n){ return Math.round(n||0).toLocaleString('en-US'); };
@@ -327,7 +346,7 @@ details.group>summary::-webkit-details-marker{display:none}
   async function persist(kind, key, data){
     inflight++;
     try{
-      var r = await fetch('/api/desk', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path:pathFor(kind,key), data:data})});
+      var r = await afetch('/api/desk', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path:pathFor(kind,key), data:data})});
       if(!r.ok) throw new Error('save failed');
       return true;
     }catch(e){ toast('That did not save. Check your connection and try again.'); return false; }
@@ -338,16 +357,16 @@ details.group>summary::-webkit-details-marker{display:none}
   function saveTasks(){ return persist('tasks', null, {list:S.tasks}); }
   function savePeriods(){ return persist('bonus', null, {periods:S.periods}); }
 
-  async function getDoc(path){ var r = await fetch('/api/desk?path='+encodeURIComponent(path)); if(!r.ok) throw new Error('load'); return (await r.json()).data; }
+  async function getDoc(path){ var r = await afetch('/api/desk?path='+encodeURIComponent(path)); if(!r.ok) throw new Error('load'); return (await r.json()).data; }
   async function getPrefix(prefix){
-    var r = await fetch('/api/desk?prefix='+encodeURIComponent(prefix)); if(!r.ok) throw new Error('load');
+    var r = await afetch('/api/desk?prefix='+encodeURIComponent(prefix)); if(!r.ok) throw new Error('load');
     var m = {}; (await r.json()).docs.forEach(function(d){ m[d.path.split('/')[1]] = d.data; }); return m;
   }
   async function loadAll(){
     if(inflight>0) return;
     try{
       var res = await Promise.all([getDoc('gk/cfg'), getDoc('gk/checks'), getDoc('gk/tasks'), getDoc('gk/bonus'), getPrefix('pulse/'), getPrefix('weekly/'),
-        fetch('/api/reps').then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; }),
+        afetch('/api/reps').then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; }),
         getPrefix('culture/').catch(function(){ return {}; })]);
       if(inflight>0) return;
       if(res[0]) S.cfg = mkCfg(res[0]);
@@ -630,7 +649,7 @@ details.group>summary::-webkit-details-marker{display:none}
     else { $('surveyStats').innerHTML = statCard('Would recommend working here', sv.recommend+' / 10', sv.n+' answers') + statCard('Knows what is expected', sv.expectations+' / 5', sv.n+' answers', sv.expectations<3?'bad':'') + statCard('Feels supported by manager', sv.support+' / 5', sv.n+' answers', sv.support<3?'bad':''); }
   }
   async function loadSurvey(){
-    try{ var r = await fetch('/api/survey?month='+encodeURIComponent(curMonth())); if(r.ok){ S.survey = await r.json(); renderCulture(); } }catch(e){}
+    try{ var r = await afetch('/api/survey?month='+encodeURIComponent(curMonth())); if(r.ok){ S.survey = await r.json(); renderCulture(); } }catch(e){}
   }
 
 
@@ -656,7 +675,7 @@ details.group>summary::-webkit-details-marker{display:none}
     }).join('');
   }
   async function loadQuiz(){
-    try{ var r = await fetch('/api/quiz'); if(r.ok){ QUIZ = (await r.json()).people||[]; } }catch(e){}
+    try{ var r = await afetch('/api/quiz'); if(r.ok){ QUIZ = (await r.json()).people||[]; } }catch(e){}
     renderQuiz();
   }
 
@@ -778,6 +797,17 @@ details.group>summary::-webkit-details-marker{display:none}
 
   $('copyQuiz').addEventListener('click', async function(){
     try{ await navigator.clipboard.writeText($('quizLink').value); toast('Link copied.'); }catch(e){ $('quizLink').select(); toast('Press and hold to copy the link.'); }
+  });
+
+  $('loginForm').addEventListener('submit', async function(e){
+    e.preventDefault(); $('loginMsg').textContent='';
+    try{
+      var r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('loginPw').value})});
+      var d = await r.json().catch(function(){return {};});
+      if(!r.ok) throw new Error(d.error||'Could not sign in.');
+      try{ localStorage.setItem('gk:mgr', d.token); }catch(x){}
+      $('loginPw').value=''; $('loginGate').hidden=true; loadAll(); loadSurvey(); loadQuiz();
+    }catch(err){ $('loginMsg').textContent = err.message; }
   });
 
   function renderAll(){ renderPace(); renderToday(); renderWeekly(); renderCulture(); renderQuiz(); renderChecklist(); renderBonus(); renderSetup(); }

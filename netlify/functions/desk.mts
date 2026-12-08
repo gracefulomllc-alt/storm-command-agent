@@ -4,6 +4,7 @@
 //   PUT /api/desk  {path, data}      -> upsert one document
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
+import { isManager, locked } from "./lib/auth.js";
 
 const db = getDatabase();
 
@@ -12,6 +13,7 @@ const PREFIX_RE = /^(pulse|weekly|culture)\/$/;
 const MAX_BYTES = 200_000;
 
 export default async (req: Request) => {
+  if (!isManager(req)) return locked();
   const url = new URL(req.url);
   try {
     if (req.method === "GET") {

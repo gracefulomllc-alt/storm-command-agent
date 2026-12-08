@@ -3,6 +3,7 @@
 //   GET  /api/quiz -> {people:[{name, history:[{date, scores, primary, secondary}]}]}
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
+import { isManager, locked } from "./lib/auth.js";
 
 const db = getDatabase();
 const MODES = ["direct", "teach", "coach", "challenge", "support"];
@@ -38,6 +39,7 @@ export default async (req: Request) => {
       return Response.json({ ok: true, primary: entry.primary, secondary: entry.secondary });
     }
     if (req.method === "GET") {
+      if (!isManager(req)) return locked();
       const rows = await db.sql`SELECT data FROM desk_docs WHERE path LIKE 'quiz/%' ORDER BY path`;
       return Response.json({ people: rows.map((r: any) => r.data) });
     }

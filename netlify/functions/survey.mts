@@ -4,6 +4,7 @@
 // Raw answers are never returned, so a small team cannot be traced back to one person.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
+import { isManager, locked } from "./lib/auth.js";
 
 const db = getDatabase();
 const MIN_SHOWN = 5;
@@ -33,6 +34,7 @@ export default async (req: Request) => {
       return Response.json({ ok: true });
     }
     if (req.method === "GET") {
+      if (!isManager(req)) return locked();
       const month = url.searchParams.get("month") || monthNow();
       if (!/^\d{4}-\d{2}$/.test(month)) return Response.json({ error: "bad month" }, { status: 400 });
       const [row] = await db.sql`SELECT data FROM desk_docs WHERE path = ${"survey/" + month}`;
