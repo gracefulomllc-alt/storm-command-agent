@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Good Knight — How do you like to be coached?</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;padding:0 16px 80px}
+  .wrap{max-width:600px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:8px;color:var(--brass);font-family:var(--display);font-weight:600;font-size:15px;padding:18px 0 4px}
+  h1{margin:14px 0 6px;font-size:30px} .lede{color:var(--dim);line-height:1.55;margin:0 0 20px}
+  .field label{display:block;font-weight:600;margin-bottom:6px}
+  input[type=text]{width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+  .bar{height:6px;background:var(--surface-2);border-radius:3px;margin:18px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--brass-fill);transition:width .2s}
+  .count{color:var(--dim);font-size:13px;margin-bottom:14px}
+  .q h2{font-size:21px;margin:0 0 12px;line-height:1.25}
+  .opts{display:grid;gap:10px}
+  .opts button{font:inherit;font-size:16px;text-align:left;min-height:56px;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;line-height:1.4}
+  .opts button:active{background:var(--surface-2)}
+  .opts button:focus-visible{outline:3px solid var(--brass-fill);outline-offset:2px}
+  .go{width:100%;min-height:54px;font:inherit;font-size:17px;font-weight:600;border:none;border-radius:8px;background:var(--primary);color:var(--on-primary);cursor:pointer;margin-top:18px}
+  .go[disabled]{opacity:.45}
+  .back{background:none;border:none;color:var(--dim);font:inherit;padding:12px 0;cursor:pointer}
+  .res{border:1px solid var(--line);border-left:4px solid var(--brass-fill);background:var(--surface);border-radius:0 8px 8px 0;padding:18px;margin-top:8px}
+  .res h2{margin:0 0 6px;font-size:26px} .res p{line-height:1.55;margin:8px 0}
+  .fine{color:var(--dim);font-size:13px;line-height:1.5;margin-top:16px}
+  .err{color:var(--danger);margin-top:10px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css"><script src="/gk.js"></script>
+</head>
+<body><div class="wrap">
+  <div class="brand"><i class="ic" data-i="shield" data-s="22"></i>Good Knight Roofing</div>
+  <h1>How do you like to be coached?</h1>
+  <div id="intro">
+    <p class="lede">Ten quick questions. There are no right or wrong answers, and it is not a test you can fail. Your manager uses your answers to coach you the way that works for you. Your name and result are shared with your manager.</p>
+    <div class="field"><label for="nm">Your first and last name</label><input type="text" id="nm" autocomplete="name" maxlength="60"></div>
+    <button class="go" id="start" disabled>Start</button>
+  </div>
+  <div id="quiz" hidden>
+    <div class="bar"><i id="barI"></i></div><div class="count" id="cnt"></div>
+    <div class="q"><h2 id="qt"></h2><div class="opts" id="opts"></div></div>
+    <button class="back" id="back" hidden>Back</button>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+  <div id="out" hidden></div>
+  <p class="fine">This shows how you prefer to be coached today. It is not a personality label and it is never used to decide whether someone is hired or let go. You can retake it in 90 days.</p>
+</div>
+<script>
+(function(){
+  var M = {
+    direct:{n:'Direct',line:'You want clear, specific instructions. Tell you exactly what to do and by when, and you will do it.'},
+    teach:{n:'Teach',line:'You learn by seeing it done, then trying it with someone watching. Show you how and you get it.'},
+    coach:{n:'Coach',line:'You think best out loud. Ask good questions and you work out the answer yourself.'},
+    challenge:{n:'Challenge',line:'You do your best work when pushed. A high bar and honest feedback keep you sharp.'},
+    support:{n:'Support',line:'You do best when someone listens first. Encouragement and trust keep you going on hard days.'}
+  };
+  var Q = [
+   ['After a rough day at the doors, what helps most?',{direct:'Tell me exactly what to do differently tomorrow.',teach:'Come out with me and show me how you would handle it.',coach:'Ask me what I think went wrong.',challenge:'Tell me I can do better and raise my target.',support:'Listen first, and remind me what I did well.'}],
+   ['You are learning a new line in the script. You want:',{direct:'The exact words and when to say them.',teach:'To watch it done, then try it while you watch me.',coach:'To try it my way, then talk about how it went.',challenge:'To prove it in a role-play with a score.',support:'To practice in private first, with encouragement.'}],
+   ['When you get feedback, you want it:',{direct:'Short and straight. One thing to fix.',teach:'With an example of the right way to do it.',coach:'As questions that help me see it myself.',challenge:'Blunt, and tied to the standard I am expected to hit.',support:'Kindly, starting with what I did right.'}],
+   ['You are behind on your numbers. Your manager should:',{direct:'Give me the number and the deadline.',teach:'Show me what the top people do differently.',coach:'Ask me where I am losing people.',challenge:'Hold me to it and raise the bar.',support:'Ask how I am doing and what is weighing on me.'}],
+   ['The best weekly meeting is:',{direct:'A clear list of tasks and priorities.',teach:'Practicing one skill together.',coach:'Talking through one problem I am stuck on.',challenge:'A scoreboard with some competition.',support:'A check-in on how I am doing and what I need.'}],
+   ['A homeowner shuts the door and you are rattled. You want your manager to:',{direct:'Tell me the next step to take.',teach:'Show me how to handle that kind of "no."',coach:'Help me figure out what I would do differently.',challenge:'Tell me to get back out and knock the next door.',support:'Tell me it is normal and listen to me.'}],
+   ['When you are unsure what is expected of you:',{direct:'Tell me clearly, in writing if possible.',teach:'Walk me through a full example.',coach:'Ask me what I think is expected, then fill in the gaps.',challenge:'Tell me the standard and let me meet it.',support:'Make it feel okay to ask.'}],
+   ['What motivates you most?',{direct:'Clear goals and knowing exactly what to do.',teach:'Getting better at the craft.',coach:'Figuring things out for myself.',challenge:'Winning and being pushed.',support:'Feeling valued by the team.'}],
+   ['When you are doing well, you want your manager to:',{direct:'Tell me what to keep doing.',teach:'Teach me the next level.',coach:'Ask what is working so I can repeat it.',challenge:'Raise my target.',support:'Recognize me for it.'}],
+   ['When you make a mistake, you want your manager to:',{direct:'Correct it right away, plainly.',teach:'Show me the right way.',coach:'Let me work out what happened.',challenge:'Expect me to fix it and not repeat it.',support:'Not make me feel bad, and help me move on.'}]
+  ];
+  var KEYS = Object.keys(M), scores = {}, i = 0, picks = [], order = [];
+  function $(id){ return document.getElementById(id); }
+  function shuffle(a){ a=a.slice(); for(var k=a.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=a[k]; a[k]=a[j]; a[j]=t; } return a; }
+  $('nm').addEventListener('input', function(){ $('start').disabled = $('nm').value.trim().length < 3; });
+  $('start').addEventListener('click', function(){ $('intro').hidden = true; $('quiz').hidden = false; show(); });
+  function show(){
+    var q = Q[i]; $('qt').textContent = q[0]; $('cnt').textContent = 'Question '+(i+1)+' of '+Q.length; $('barI').style.width = (i/Q.length*100)+'%';
+    if(!order[i]) order[i] = shuffle(KEYS);
+    $('opts').innerHTML = '';
+    order[i].forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.textContent=q[1][k]; b.addEventListener('click', function(){ pick(k); }); $('opts').appendChild(b); });
+    $('back').hidden = i===0; $('err').textContent='';
+  }
+  function pick(k){ picks[i]=k; if(i<Q.length-1){ i++; show(); } else finish(); }
+  $('back').addEventListener('click', function(){ if(i>0){ i--; show(); } });
+  async function finish(){
+    KEYS.forEach(function(k){ scores[k]=0; }); picks.forEach(function(k){ scores[k]++; });
+    $('quiz').hidden = true;
+    var ranked = KEYS.slice().sort(function(a,b){ return scores[b]-scores[a]; }), p = ranked[0], s = scores[ranked[1]]>0 ? ranked[1] : null;
+    try{
+      var r = await fetch('/api/quiz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('nm').value.trim(),scores:scores})});
+      if(!r.ok){ var d=await r.json().catch(function(){return {};}); throw new Error(d.error||'Could not save.'); }
+    }catch(e){ $('quiz').hidden=false; $('err').textContent=e.message+' Tap an answer to try again.'; i=Q.length-1; show(); return; }
+    var h = '<div class="res"><p style="margin:0;color:var(--dim)">You like to be coached in a</p><h2>'+M[p].n+' style</h2><p>'+M[p].line+'</p>';
+    if(s) h += '<p><b>Second:</b> '+M[s].n+'. '+M[s].line+'</p>';
+    h += '<p>Your manager has your result. Tell them what works for you in your own words too.</p></div>';
+    $('out').innerHTML = h; $('out').hidden = false;
+  }
+})();
+</script>
+</body></html>

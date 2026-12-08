@@ -193,6 +193,15 @@ details.group>summary::-webkit-details-marker{display:none}
       </div>
       <div class="stats" id="surveyStats"></div>
     </div>
+    <div class="panel">
+      <h3>Coaching styles</h3>
+      <p class="note">Each person takes a 10-question quiz on how they like to be coached. Use it to plan your one-on-ones. It is a starting point, not a label, and not a hiring test. Have people retake it every 90 days.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <input type="text" id="quizLink" readonly style="flex:1 1 260px;width:auto">
+        <button class="btn ghost" id="copyQuiz">Copy link</button>
+      </div>
+      <div id="quizList"></div>
+    </div>
   </section>
 
   <section class="tab" id="tab-checklist">
@@ -624,6 +633,33 @@ details.group>summary::-webkit-details-marker{display:none}
     try{ var r = await fetch('/api/survey?month='+encodeURIComponent(curMonth())); if(r.ok){ S.survey = await r.json(); renderCulture(); } }catch(e){}
   }
 
+
+  /* ---------- coaching styles ---------- */
+  var TIPS = {
+    direct:{n:'Direct',tip:['Be specific and brief: what, and by when.','Follow up in writing (text or the Desk) so nothing is vague.','Skip hints and long lead-ins. Say the point first.','Ask them to repeat back the next step.']},
+    teach:{n:'Teach',tip:['Show it, then watch them do it. Do not just describe it.','Role-play the exact moment they struggle with.','Give a short repeatable list of steps.','Ride along or walk a route with them.']},
+    coach:{n:'Coach',tip:['Ask before you tell. Use the five questions (what happened, where are you losing them, what would you change, what is stopping you, what do you need from me).','Wait for the answer. Do not rush in with the fix.','End by asking them to state the next step.','Check back next week on what they chose.']},
+    challenge:{n:'Challenge',tip:['Set a stretch target and say it out loud.','Be honest and plain about slipped standards.','Use a scoreboard or friendly competition.','Do not over-cushion. Respect their ability to take it.']},
+    support:{n:'Support',tip:['Start with how they are doing, then the numbers.','Give hard feedback in private, never in front of the group.','Point out specific wins before the fix.','Check in after a bad day or a rough week.']}
+  };
+  var QUIZ = [];
+  function daysSince(d){ return Math.floor((Date.now() - new Date(d+'T12:00:00').getTime())/86400000); }
+  function renderQuiz(){
+    $('quizLink').value = location.origin + '/style-quiz.html';
+    if(!QUIZ.length){ $('quizList').innerHTML = '<div class="empty">No results yet. Send the link to your team.</div>'; return; }
+    $('quizList').innerHTML = QUIZ.map(function(p){
+      var h = p.history[p.history.length-1], t = TIPS[h.primary], t2 = h.secondary ? TIPS[h.secondary] : null, age = daysSince(h.date);
+      return '<div class="panel" style="background:var(--surface-2)"><h4>'+esc(p.name)+'</h4>'+
+        '<p class="note" style="margin:4px 0 8px">Prefers: <b>'+t.n+'</b>'+(t2?', then '+t2.n:'')+' &middot; taken '+esc(h.date)+(age>=90?' &middot; <b class="bad">retake due</b>':'')+'</p>'+
+        '<ul style="margin:0 0 6px 18px;padding:0">'+t.tip.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
+        (t2?'<p class="note" style="margin:6px 0 0">Also helps: '+esc(t2.tip[0])+'</p>':'')+'</div>';
+    }).join('');
+  }
+  async function loadQuiz(){
+    try{ var r = await fetch('/api/quiz'); if(r.ok){ QUIZ = (await r.json()).people||[]; } }catch(e){}
+    renderQuiz();
+  }
+
   /* ---------- events ---------- */
   function showTab(name){
     document.querySelectorAll('nav.tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab===name?'true':'false'); });
@@ -740,10 +776,14 @@ details.group>summary::-webkit-details-marker{display:none}
     try{ await navigator.clipboard.writeText($('surveyLink').value); toast('Link copied.'); }catch(e){ $('surveyLink').select(); toast('Press and hold to copy the link.'); }
   });
 
-  function renderAll(){ renderPace(); renderToday(); renderWeekly(); renderCulture(); renderChecklist(); renderBonus(); renderSetup(); }
+  $('copyQuiz').addEventListener('click', async function(){
+    try{ await navigator.clipboard.writeText($('quizLink').value); toast('Link copied.'); }catch(e){ $('quizLink').select(); toast('Press and hold to copy the link.'); }
+  });
+
+  function renderAll(){ renderPace(); renderToday(); renderWeekly(); renderCulture(); renderQuiz(); renderChecklist(); renderBonus(); renderSetup(); }
 
   /* ---------- boot ---------- */
-  renderAll();
+  renderAll(); loadSurvey(); loadQuiz();
   var savedTab = 'today'; try{ savedTab = localStorage.getItem('gk:tab') || 'today'; }catch(e){}
   var hashTab = (location.hash||'').slice(1); if(document.getElementById('tab-'+hashTab)) savedTab = hashTab;
   if(document.getElementById('tab-'+savedTab)) showTab(savedTab);
