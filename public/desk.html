@@ -674,6 +674,9 @@ details.group>summary::-webkit-details-marker{display:none}
     competition:{n:'Competitiveness',cue:'Use personal bests and small goals, not only the team board.'},
     optimism:{n:'Optimism',cue:'Point out their small wins daily, and review what is working each week.'},
     numbers:{n:'Numbers focus',cue:'Walk through their own doors, conversations and appointments with them every week.'},
+    rapport:{n:'Rapport (friendly, builds trust)',cue:'Role-play the first 10 seconds at the door and the "bad roofer" conversation. Have them ride with a strong closer.'},
+    selfdrive:{n:'Self-drive',cue:'Give them a daily target they set themselves and review it in the morning meeting.'},
+    coachability:{n:'Coachability',cue:'Give one specific thing to change per week and watch for it next time. Note whether they act on it.'},
     integrity:{n:'Integrity',cue:'Re-train the no-promises rule now, and ask for a real example in the interview. Watch this one closely.'}
   };
   function band(v){ return v>=7 ? ['Strength','good'] : v>=5 ? ['Solid',''] : ['Build','bad']; }
@@ -684,17 +687,57 @@ details.group>summary::-webkit-details-marker{display:none}
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">'+keys.map(function(k){ var b = band(h.traits[k]); return '<span class="'+b[1]+'" style="border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:13px;background:var(--surface)">'+esc(TRAIT[k].n)+': '+b[0]+'</span>'; }).join('')+'</div>'+
       (low.length ? '<ul style="margin:0 0 6px 18px;padding:0">'+low.map(function(k){ return '<li><b>'+esc(TRAIT[k].n)+':</b> '+esc(TRAIT[k].cue)+'</li>'; }).join('')+'</ul>' : '<p class="note" style="margin:0">No gaps flagged.</p>');
   }
+
+  /* ---------- fit index (not a prediction) ---------- */
+  var FITW = {
+    canvasser:{resilience:22,rapport:14,selfdrive:14,optimism:10,accountability:10,coachability:10,competition:8,integrity:8,numbers:4},
+    rep:{rapport:18,integrity:14,numbers:14,accountability:14,competition:12,resilience:10,selfdrive:8,coachability:6,optimism:4}
+  };
+  function fitScore(traits, role){
+    var w = FITW[role], tot = 0, sum = 0;
+    for(var k in w){ if(traits[k]===undefined) return null; tot += w[k]; sum += w[k]*(traits[k]-2)/6; }
+    return Math.round(sum/tot*100);
+  }
+  function fitLabel(n){ return n>=75 ? 'Strong' : n>=60 ? 'Good' : n>=45 ? 'Mixed' : 'Weak'; }
+  function fitHtml(h){
+    if(!h.traits) return '';
+    var c = fitScore(h.traits,'canvasser'), r = fitScore(h.traits,'rep');
+    if(c===null) return '<p class="note" style="margin:8px 0 0">Fit index needs the newer 28-question version. Ask them to retake it.</p>';
+    var flag = h.traits.integrity<=4 ? '<p class="note bad" style="margin:6px 0 0"><b>Review the integrity answers</b> before going further, whatever the score.</p>' : '';
+    return '<p class="note" style="margin:10px 0 4px"><b>Fit index</b> (0 to 100; an index, not a chance of staying or succeeding)</p>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px"><span style="border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:13px;background:var(--surface)">Canvasser: <b>'+c+'</b> '+fitLabel(c)+'</span><span style="border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:13px;background:var(--surface)">Sales rep: <b>'+r+'</b> '+fitLabel(r)+'</span></div>'+flag+
+      '<p class="note" style="margin:6px 0 0">Use with the interview score. Never the only reason to hire or pass.</p>';
+  }
+  function outcomeHtml(p, i){
+    var o = p.outcome||{};
+    function opt(v,l,cur){ return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+l+'</option>'; }
+    return '<div class="oc" data-name="'+esc(p.name)+'" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><p class="note" style="margin:0 0 6px"><b>Hire outcome</b> (so we can check later whether scores matched real results)</p>'+
+      '<div class="fields">'+
+      '<div class="field"><label for="oc-r-'+i+'">Role</label><select id="oc-r-'+i+'" data-k="role">'+opt('','—',o.role||'')+opt('canvasser','Canvasser',o.role)+opt('rep','Sales rep',o.role)+'</select></div>'+
+      '<div class="field"><label for="oc-s-'+i+'">Status</label><select id="oc-s-'+i+'" data-k="status">'+opt('','—',o.status||'')+opt('candidate','Candidate',o.status)+opt('hired','Hired',o.status)+opt('left','Left',o.status)+opt('not_hired','Not hired',o.status)+'</select></div>'+
+      '<div class="field"><label for="oc-d-'+i+'">Start date</label><input type="date" id="oc-d-'+i+'" data-k="startDate" value="'+esc(o.startDate||'')+'"></div>'+
+      '<div class="field"><label for="oc-j-'+i+'">Signed jobs so far</label><input type="number" inputmode="numeric" min="0" id="oc-j-'+i+'" data-k="signedJobs" value="'+(o.signedJobs===undefined?'':esc(o.signedJobs))+'"></div></div>'+
+      '<button class="btn ghost saveOutcome" type="button" style="margin-top:6px">Save outcome</button></div>';
+  }
+  function calibHtml(){
+    var rows = QUIZ.filter(function(p){ var h=p.history[p.history.length-1], o=p.outcome||{}; return h.traits && o.role && (o.status==='hired'||o.status==='left') && fitScore(h.traits,o.role)!==null; });
+    if(rows.length<10) return '<p class="note" style="margin:0 0 10px">Fit check: not enough hires with outcomes yet ('+rows.length+' of 10). Once there are at least 10, this shows whether higher scores matched people who stayed.</p>';
+    function avg(a){ return a.length ? Math.round(a.reduce(function(x,y){return x+y;},0)/a.length) : null; }
+    var stay = rows.filter(function(p){return p.outcome.status==='hired';}).map(function(p){ return fitScore(p.history[p.history.length-1].traits,p.outcome.role); });
+    var left = rows.filter(function(p){return p.outcome.status==='left';}).map(function(p){ return fitScore(p.history[p.history.length-1].traits,p.outcome.role); });
+    return '<p class="note" style="margin:0 0 10px"><b>Fit check ('+rows.length+' hires):</b> average fit score of people still here: '+(avg(stay)===null?'—':avg(stay))+'. Of people who left: '+(avg(left)===null?'—':avg(left))+'. A gap means the score is picking up something real. No gap means do not rely on it.</p>';
+  }
   var QUIZ = [];
   function daysSince(d){ return Math.floor((Date.now() - new Date(d+'T12:00:00').getTime())/86400000); }
   function renderQuiz(){
     $('quizLink').value = location.origin + '/style-quiz.html';
     if(!QUIZ.length){ $('quizList').innerHTML = '<div class="empty">No results yet. Send the link to your team.</div>'; return; }
-    $('quizList').innerHTML = QUIZ.map(function(p){
+    $('quizList').innerHTML = calibHtml() + QUIZ.map(function(p, idx){
       var h = p.history[p.history.length-1], t = TIPS[h.primary], t2 = h.secondary ? TIPS[h.secondary] : null, age = daysSince(h.date);
       return '<div class="panel" style="background:var(--surface-2)"><h4>'+esc(p.name)+'</h4>'+
         '<p class="note" style="margin:4px 0 8px">Prefers: <b>'+t.n+'</b>'+(t2?', then '+t2.n:'')+' &middot; taken '+esc(h.date)+(age>=90?' &middot; <b class="bad">retake due</b>':'')+'</p>'+
         '<ul style="margin:0 0 6px 18px;padding:0">'+t.tip.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
-        (t2?'<p class="note" style="margin:6px 0 0">Also helps: '+esc(t2.tip[0])+'</p>':'')+traitHtml(h)+'</div>';
+        (t2?'<p class="note" style="margin:6px 0 0">Also helps: '+esc(t2.tip[0])+'</p>':'')+traitHtml(h)+fitHtml(h)+outcomeHtml(p, idx)+'</div>';
     }).join('');
   }
   async function loadQuiz(){
@@ -858,6 +901,19 @@ details.group>summary::-webkit-details-marker{display:none}
   });
 
   $('refreshTargets').addEventListener('click', function(){ loadTargets(true); });
+
+  $('quizList').addEventListener('click', async function(e){
+    var btn = e.target.closest('.saveOutcome'); if(!btn) return;
+    var box = btn.closest('.oc'), o = {};
+    box.querySelectorAll('[data-k]').forEach(function(el){ o[el.dataset.k] = el.value; });
+    try{
+      var r = await afetch('/api/quiz',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:box.dataset.name,outcome:o})});
+      var d = await r.json().catch(function(){return {};});
+      if(!r.ok) throw new Error(d.error||'Could not save.');
+      var p = QUIZ.filter(function(x){ return x.name===box.dataset.name; })[0]; if(p){ p.outcome = {role:o.role||undefined,status:o.status||undefined,startDate:o.startDate||undefined,signedJobs:o.signedJobs===''?undefined:Number(o.signedJobs)}; }
+      toast('Outcome saved.'); renderQuiz();
+    }catch(err){ toast(err.message); }
+  });
 
   function renderAll(){ renderPace(); renderToday(); renderWeekly(); renderCulture(); renderQuiz(); renderChecklist(); renderBonus(); renderSetup(); }
 
