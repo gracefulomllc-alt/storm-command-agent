@@ -1,6 +1,7 @@
 // Coaching-style quiz results.
 //   POST /api/quiz {name, scores:{direct,teach,coach,challenge,support} (ten answers in total),
 //                   traits:{resilience,accountability,competition,optimism,numbers,integrity (+ rapport,selfdrive,coachability)} (each 2-8)}
+//   POST /api/quiz {name, culture:{team,workethic,values,pace}} (each 3-12) saves the culture-fit answers on the same profile
 //   PATCH /api/quiz {name, outcome:{role,status,startDate,signedJobs}}  (managers only)
 //   GET  /api/quiz -> {people:[{name, history:[{date, scores, primary, secondary, traits}], outcome?}]}
 import type { Config } from "@netlify/functions";
@@ -11,6 +12,7 @@ const db = getDatabase();
 const MODES = ["direct", "teach", "coach", "challenge", "support"];
 const TRAITS = ["resilience", "accountability", "competition", "optimism", "numbers", "integrity"];
 const TRAITS_NEW = ["rapport", "selfdrive", "coachability"]; // added later; optional so older pages still work
+const CULTURE = ["team", "workethic", "values", "pace"];
 const ROLES = ["canvasser", "rep"];
 const STATUSES = ["candidate", "hired", "left", "not_hired"];
 
@@ -23,6 +25,23 @@ export default async (req: Request) => {
       const b = await req.json();
       const name = String(b.name || "").trim().slice(0, 60);
       const slug = slugOf(name);
+      if (b.culture && !b.scores) {
+        if (!slug) return Response.json({ error: "Enter your name and answer every question." }, { status: 400 });
+        const culture: Record<string, number> = {};
+        for (const c of CULTURE) {
+          const v = b.culture[c];
+          if (!Number.isInteger(v) || v < 3 || v > 12) return Response.json({ error: "Answer every question." }, { status: 400 });
+          culture[c] = v;
+        }
+        const cpath = `quiz/${slug}`;
+        const [crow] = await db.sql`SELECT data FROM desk_docs WHERE path = ${cpath}`;
+        const base = (crow && crow.data) || { name, history: [] };
+        const cdoc = JSON.stringify({ ...base, name: base.name || name, culture: { date: today(), scores: culture } });
+        await db.sql`
+          INSERT INTO desk_docs (path, data, updated_at) VALUES (${cpath}, ${cdoc}::jsonb, NOW())
+          ON CONFLICT (path) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`;
+        return Response.json({ ok: true });
+      }
       const sc = b.scores || {};
       const scores: Record<string, number> = {};
       let total = 0;
@@ -53,7 +72,7 @@ export default async (req: Request) => {
       const [row] = await db.sql`SELECT data FROM desk_docs WHERE path = ${path}`;
       const history: any[] = (row && row.data && row.data.history) || [];
       history.push(entry);
-      const doc = JSON.stringify({ name, history: history.slice(-10), ...(row && row.data && row.data.outcome ? { outcome: row.data.outcome } : {}) });
+      const doc = JSON.stringify({ name, history: history.slice(-10), ...(row && row.data && row.data.outcome ? { outcome: row.data.outcome } : {}), ...(row && row.data && row.data.culture ? { culture: row.data.culture } : {}) });
       await db.sql`
         INSERT INTO desk_docs (path, data, updated_at) VALUES (${path}, ${doc}::jsonb, NOW())
         ON CONFLICT (path) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`;

@@ -211,10 +211,14 @@ details.group>summary::-webkit-details-marker{display:none}
     </div>
     <div class="panel">
       <h3>Coaching styles</h3>
-      <p class="note">Each person takes a 10-question quiz on how they like to be coached. Use it to plan your one-on-ones. It is a starting point, not a label, and not a hiring test. Have people retake it every 90 days.</p>
+      <p class="note">Each person takes two quizzes. The work-style quiz (28 questions) shows how they like to be coached and how they work at the door. The culture-fit quiz (12 questions) covers team and attitude, work ethic, our values, and pace and pressure. Both land on one profile below. Use them to plan one-on-ones. They are a starting point, not a label, and never the only reason to hire or let someone go. Have people retake the work-style quiz every 90 days.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <input type="text" id="quizLink" readonly style="flex:1 1 260px;width:auto" aria-label="Work-style quiz link">
+        <button class="btn ghost" id="copyQuiz">Copy work-style link</button>
+      </div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <input type="text" id="quizLink" readonly style="flex:1 1 260px;width:auto">
-        <button class="btn ghost" id="copyQuiz">Copy link</button>
+        <input type="text" id="cultureLink" readonly style="flex:1 1 260px;width:auto" aria-label="Culture-fit quiz link">
+        <button class="btn ghost" id="copyCulture">Copy culture-fit link</button>
       </div>
       <div id="quizList"></div>
     </div>
@@ -720,24 +724,55 @@ details.group>summary::-webkit-details-marker{display:none}
       '<button class="btn ghost saveOutcome" type="button" style="margin-top:6px">Save outcome</button></div>';
   }
   function calibHtml(){
-    var rows = QUIZ.filter(function(p){ var h=p.history[p.history.length-1], o=p.outcome||{}; return h.traits && o.role && (o.status==='hired'||o.status==='left') && fitScore(h.traits,o.role)!==null; });
+    var rows = QUIZ.filter(function(p){ var h=p.history&&p.history[p.history.length-1], o=p.outcome||{}; return h && h.traits && o.role && (o.status==='hired'||o.status==='left') && fitScore(h.traits,o.role)!==null; });
     if(rows.length<10) return '<p class="note" style="margin:0 0 10px">Fit check: not enough hires with outcomes yet ('+rows.length+' of 10). Once there are at least 10, this shows whether higher scores matched people who stayed.</p>';
     function avg(a){ return a.length ? Math.round(a.reduce(function(x,y){return x+y;},0)/a.length) : null; }
     var stay = rows.filter(function(p){return p.outcome.status==='hired';}).map(function(p){ return fitScore(p.history[p.history.length-1].traits,p.outcome.role); });
     var left = rows.filter(function(p){return p.outcome.status==='left';}).map(function(p){ return fitScore(p.history[p.history.length-1].traits,p.outcome.role); });
     return '<p class="note" style="margin:0 0 10px"><b>Fit check ('+rows.length+' hires):</b> average fit score of people still here: '+(avg(stay)===null?'—':avg(stay))+'. Of people who left: '+(avg(left)===null?'—':avg(left))+'. A gap means the score is picking up something real. No gap means do not rely on it.</p>';
   }
+
+  /* ---------- culture fit (second quiz) ---------- */
+  var CULT = {
+    team:{n:'Team and attitude',cue:'Pair them with a strong teammate and recognize them in front of the group when they help someone.'},
+    workethic:{n:'Work ethic',cue:'Set clear daily start times and a short end-of-day checklist, and review it with them each morning.'},
+    values:{n:'Our values',cue:'Re-train the rules (no deductible waivers, no promises, no pressure, No Soliciting signs) and ask for a real example.'},
+    pace:{n:'Pace and pressure',cue:'Talk through storm-season hours up front and plan breaks. Give them a clear slow-week routine.'}
+  };
+  function cband(v){ return v>=10 ? ['Strength','good'] : v>=7 ? ['Solid',''] : ['Build','bad']; }
+  function cultureScore(c){ var k = Object.keys(CULT), sum = 0; for(var n=0;n<k.length;n++){ if(c.scores[k[n]]===undefined) return null; sum += (c.scores[k[n]]-3)/9; } return Math.round(sum/k.length*100); }
+  var CHIP = 'border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:13px;background:var(--surface)';
+  function cultureHtml(p){
+    var c = p.culture;
+    if(!c || !c.scores) return '<p class="note" style="margin:10px 0 0"><b>Culture fit:</b> not taken yet. Send the culture-fit link above.</p>';
+    var keys = Object.keys(CULT), sc = cultureScore(c), low = keys.filter(function(k){ return c.scores[k] <= 6; });
+    var flag = c.scores.values <= 6 ? '<p class="note bad" style="margin:6px 0 0"><b>Review the values answers</b> before going further, whatever the score.</p>' : '';
+    return '<p class="note" style="margin:10px 0 4px"><b>Culture fit</b> (0 to 100; taken '+esc(c.date)+')</p>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"><span style="'+CHIP+'">Culture fit: <b>'+sc+'</b> '+fitLabel(sc)+'</span>'+
+      keys.map(function(k){ var b = cband(c.scores[k]); return '<span class="'+b[1]+'" style="'+CHIP+'">'+esc(CULT[k].n)+': '+b[0]+'</span>'; }).join('')+'</div>'+flag+
+      (low.length ? '<ul style="margin:0 0 6px 18px;padding:0">'+low.map(function(k){ return '<li><b>'+esc(CULT[k].n)+':</b> '+esc(CULT[k].cue)+'</li>'; }).join('')+'</ul>' : '<p class="note" style="margin:0">No gaps flagged.</p>');
+  }
+  function summaryHtml(p){
+    var h = p.history && p.history.length ? p.history[p.history.length-1] : null, strong = [], build = [];
+    if(h && h.traits){ Object.keys(TRAIT).forEach(function(k){ if(h.traits[k]>=7) strong.push(TRAIT[k].n.replace(/ \(.*\)/,'').toLowerCase()); else if(h.traits[k]<5) build.push(TRAIT[k].n.replace(/ \(.*\)/,'').toLowerCase()); }); }
+    if(p.culture && p.culture.scores){ Object.keys(CULT).forEach(function(k){ var v = p.culture.scores[k]; if(v>=10) strong.push(CULT[k].n.toLowerCase()); else if(v<=6) build.push(CULT[k].n.toLowerCase()); }); }
+    if(!strong.length && !build.length) return '';
+    return '<p style="margin:6px 0 8px"><b>In short:</b> '+(strong.length ? 'strongest in '+esc(strong.join(', ')) : 'no standout strengths yet')+(build.length ? '; most to build: '+esc(build.join(', ')) : '')+'. From their own answers, so use it as a starting point for the one-on-one.</p>';
+  }
   var QUIZ = [];
   function daysSince(d){ return Math.floor((Date.now() - new Date(d+'T12:00:00').getTime())/86400000); }
   function renderQuiz(){
-    $('quizLink').value = location.origin + '/style-quiz.html';
+    $('quizLink').value = location.origin + '/style-quiz.html'; $('cultureLink').value = location.origin + '/culture-fit.html';
     if(!QUIZ.length){ $('quizList').innerHTML = '<div class="empty">No results yet. Send the link to your team.</div>'; return; }
     $('quizList').innerHTML = calibHtml() + QUIZ.map(function(p, idx){
+      if(!p.history || !p.history.length){
+        return '<div class="panel" style="background:var(--surface-2)"><h4>'+esc(p.name)+'</h4><p class="note" style="margin:4px 0 8px">Has not taken the work-style quiz yet.</p>'+summaryHtml(p)+cultureHtml(p)+'</div>';
+      }
       var h = p.history[p.history.length-1], t = TIPS[h.primary], t2 = h.secondary ? TIPS[h.secondary] : null, age = daysSince(h.date);
-      return '<div class="panel" style="background:var(--surface-2)"><h4>'+esc(p.name)+'</h4>'+
+      return '<div class="panel" style="background:var(--surface-2)"><h4>'+esc(p.name)+'</h4>'+summaryHtml(p)+
         '<p class="note" style="margin:4px 0 8px">Prefers: <b>'+t.n+'</b>'+(t2?', then '+t2.n:'')+' &middot; taken '+esc(h.date)+(age>=90?' &middot; <b class="bad">retake due</b>':'')+'</p>'+
         '<ul style="margin:0 0 6px 18px;padding:0">'+t.tip.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
-        (t2?'<p class="note" style="margin:6px 0 0">Also helps: '+esc(t2.tip[0])+'</p>':'')+traitHtml(h)+fitHtml(h)+outcomeHtml(p, idx)+'</div>';
+        (t2?'<p class="note" style="margin:6px 0 0">Also helps: '+esc(t2.tip[0])+'</p>':'')+traitHtml(h)+fitHtml(h)+cultureHtml(p)+outcomeHtml(p, idx)+'</div>';
     }).join('');
   }
   async function loadQuiz(){
@@ -887,6 +922,9 @@ details.group>summary::-webkit-details-marker{display:none}
 
   $('copyQuiz').addEventListener('click', async function(){
     try{ await navigator.clipboard.writeText($('quizLink').value); toast('Link copied.'); }catch(e){ $('quizLink').select(); toast('Press and hold to copy the link.'); }
+  });
+  $('copyCulture').addEventListener('click', async function(){
+    try{ await navigator.clipboard.writeText($('cultureLink').value); toast('Link copied.'); }catch(e){ $('cultureLink').select(); toast('Press and hold to copy the link.'); }
   });
 
   $('loginForm').addEventListener('submit', async function(e){

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Good Knight — Culture fit</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;padding:0 16px 80px}
+  .wrap{max-width:600px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:8px;color:var(--brass);font-family:var(--display);font-weight:600;font-size:15px;padding:18px 0 4px}
+  h1{margin:14px 0 6px;font-size:30px} .lede{color:var(--dim);line-height:1.55;margin:0 0 20px}
+  .field label{display:block;font-weight:600;margin-bottom:6px}
+  input[type=text]{width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+  .bar{height:6px;background:var(--surface-2);border-radius:3px;margin:18px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--brass-fill);transition:width .2s}
+  .count{color:var(--dim);font-size:13px;margin-bottom:14px}
+  .q h2{font-size:21px;margin:0 0 12px;line-height:1.25}
+  .opts{display:grid;gap:10px}
+  .opts button{font:inherit;font-size:16px;text-align:left;min-height:56px;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;line-height:1.4}
+  .opts button:active{background:var(--surface-2)}
+  .opts button:focus-visible{outline:3px solid var(--brass-fill);outline-offset:2px}
+  .go{width:100%;min-height:54px;font:inherit;font-size:17px;font-weight:600;border:none;border-radius:8px;background:var(--primary);color:var(--on-primary);cursor:pointer;margin-top:18px}
+  .go[disabled]{opacity:.45}
+  .back{background:none;border:none;color:var(--dim);font:inherit;padding:12px 0;cursor:pointer}
+  .res{border:1px solid var(--line);border-left:4px solid var(--brass-fill);background:var(--surface);border-radius:0 8px 8px 0;padding:18px;margin-top:8px}
+  .res h2{margin:0 0 6px;font-size:26px} .res p{line-height:1.55;margin:8px 0}
+  .fine{color:var(--dim);font-size:13px;line-height:1.5;margin-top:16px}
+  .err{color:var(--danger);margin-top:10px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css"><script src="/gk.js"></script>
+</head>
+<body><div class="wrap">
+  <div class="brand"><i class="ic" data-i="shield" data-s="22"></i>Good Knight Roofing</div>
+  <h1>Culture fit</h1>
+  <div id="intro">
+    <p class="lede">12 short questions, about 4 minutes. They are about how you work with a team, how you work, what you do when no one is watching, and how you handle storm season. There are no trick questions. Pick what you would really do. Your name and results are shared with your manager.</p>
+    <div class="field"><label for="nm">Your first and last name</label><input type="text" id="nm" autocomplete="name" maxlength="60"></div>
+    <button class="go" id="start" disabled>Start</button>
+  </div>
+  <div id="quiz" hidden>
+    <div class="bar"><i id="barI"></i></div><div class="count" id="cnt"></div>
+    <div class="q"><h2 id="qt"></h2><div class="opts" id="opts"></div></div>
+    <button class="back" id="back" hidden>Back</button>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+  <div id="out" hidden></div>
+  <p class="fine">This is one input among many. It is never the only reason someone is hired or let go. Use the same name you used on the work-style quiz so your manager sees both on one profile.</p>
+</div>
+<script>
+(function(){
+  var Q = [
+   ['team','A new teammate is struggling and you are having a good week. You:',[['Stay focused on my own numbers.',1],['Help if they ask me.',2],['Offer a tip when I see them.',3],['Offer to knock a street together and share what is working for me.',4]]],
+   ['team','A teammate gets praised for a job you helped land. You:',[['Feel bitter and say so.',1],['Feel annoyed but say nothing.',2],['Am fine with it.',3],['Congratulate them and am glad the team won.',4]]],
+   ['team','A teammate tells you your opener needs work. You:',[['Tell them to mind their own business.',1],['Say thanks, then ignore it.',2],['Listen and think about it.',3],['Ask what they would do and try it at the next door.',4]]],
+   ['workethic','The forecast says cold rain and your shift starts at 8. You:',[['Look for a reason to start later.',1],['Show up late and make up some time.',2],['Show up on time and do the shift.',3],['Plan for it the night before, show up early, and finish the full route.',4]]],
+   ['workethic','It is Friday at 4 pm and there is one neighborhood left on your route. You:',[['Call it. It is Friday.',1],['Do half of it.',2],['Finish the route.',3],['Finish the route and log everything before I leave.',4]]],
+   ['workethic','You have a boring task, like logging every appointment. You:',[['Skip it unless someone checks.',1],['Do it when I remember.',2],['Do it at the end of the day.',3],['Do it as I go, because it protects my pay and my team.',4]]],
+   ['values','A homeowner says they cannot afford their deductible and asks if you can cover it. You:',[['Say we will take care of it, so they will sign.',1],['Say I will look into it.',2],['Say I do not think so, but ask my manager.',3],['Say we cannot waive or cover a deductible and that it is the law, and explain what we can do.',4]]],
+   ['values','You see a teammate knocking on a house with a "No Soliciting" sign. You:',[['Ignore it. It is not my business.',1],['Joke about it later.',2],['Tell them it is a bad idea.',3],['Tell them, and tell my manager if it keeps happening.',4]]],
+   ['values','A homeowner is on the fence and you can see they are nervous. You:',[['Push harder before they change their mind.',1],['Use urgency to close now.',2],['Answer their questions and ask again.',3],['Answer their questions, leave my information, and let them decide on their own time.',4]]],
+   ['pace','A big storm hits and the team works long days and weekends for three weeks. You:',[['Plan to take my usual days off.',1],['Do it for a week, then slow down.',2],['Work the extra days.',3],['Work the extra days, plan my rest and meals, and help keep the team up.',4]]],
+   ['pace','It is a slow week between storms and there is less to do. You:',[['Take it easy.',1],['Do the minimum.',2],['Keep my numbers up.',3],['Use the time to role-play, follow up on old leads, and get better.',4]]],
+   ['pace','It is Friday and you are last on the team board. You:',[['Stop checking the board.',1],['Make excuses.',2],['Resolve to do better next week.',3],['Ask the top person what they do, pick one change, and start Monday.',4]]]
+  ];
+  var DIM = ['team','workethic','values','pace'], i = 0, picks = [], order = [], total = Q.length;
+  function $(id){ return document.getElementById(id); }
+  function shuffle(a){ a=a.slice(); for(var k=a.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=a[k]; a[k]=a[j]; a[j]=t; } return a; }
+  $('nm').addEventListener('input', function(){ $('start').disabled = $('nm').value.trim().length < 3; });
+  $('start').addEventListener('click', function(){ $('intro').hidden = true; $('quiz').hidden = false; show(); });
+  function show(){
+    var q = Q[i];
+    $('qt').textContent = q[1]; $('cnt').textContent = 'Question '+(i+1)+' of '+total; $('barI').style.width = (i/total*100)+'%';
+    $('opts').innerHTML = '';
+    if(!order[i]) order[i] = shuffle([0,1,2,3]);
+    order[i].forEach(function(n){ var b=document.createElement('button'); b.type='button'; b.textContent=q[2][n][0]; b.addEventListener('click', function(){ pick(q[2][n][1]); }); $('opts').appendChild(b); });
+    $('back').hidden = i===0; $('err').textContent='';
+  }
+  function pick(v){ picks[i]=v; if(i<total-1){ i++; show(); } else finish(); }
+  $('back').addEventListener('click', function(){ if(i>0){ i--; show(); } });
+  async function finish(){
+    var culture = {}; Q.forEach(function(q,n){ culture[q[0]] = (culture[q[0]]||0) + picks[n]; });
+    $('quiz').hidden = true;
+    try{
+      var r = await fetch('/api/quiz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('nm').value.trim(),culture:culture})});
+      if(!r.ok){ var d=await r.json().catch(function(){return {};}); throw new Error(d.error||'Could not save.'); }
+    }catch(e){ $('quiz').hidden=false; $('err').textContent=e.message+' Tap an answer to try again.'; i=total-1; show(); return; }
+    $('out').innerHTML = '<div class="res"><h2>Thank you</h2><p>Your answers are saved to your profile. Your manager will use them to plan your first weeks and to talk through how you work best.</p><p>If you have not taken the work-style quiz yet, take it next so your profile is complete.</p><p><a href="/style-quiz.html">Take the work-style quiz</a></p></div>';
+    $('out').hidden = false;
+  }
+})();
+</script>
+</body></html>

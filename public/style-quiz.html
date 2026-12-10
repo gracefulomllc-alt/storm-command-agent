@@ -121,7 +121,7 @@
     }catch(e){ $('quiz').hidden=false; $('err').textContent=e.message+' Tap an answer to try again.'; i=total-1; show(); return; }
     var h = '<div class="res"><p style="margin:0;color:var(--dim)">You like to be coached in a</p><h2>'+M[p].n+' style</h2><p>'+M[p].line+'</p>';
     if(s) h += '<p><b>Second:</b> '+M[s].n+'. '+M[s].line+'</p>';
-    h += '<p>Your manager also has your work-style answers, to plan your first weeks with you. Tell them what works for you in your own words too.</p></div>';
+    h += '<p>Your manager also has your work-style answers, to plan your first weeks with you. Tell them what works for you in your own words too.</p><p><a href="/culture-fit.html">Next: 12 culture-fit questions (about 4 minutes)</a></p></div>';
     $('out').innerHTML = h; $('out').hidden = false;
   }
 })();
