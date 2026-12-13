@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Good Knight — Storm report</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;padding:0 16px 80px}
+  .wrap{max-width:640px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:8px;color:var(--brass);font-family:var(--display);font-weight:600;font-size:15px;padding:18px 0 4px}
+  h1{margin:12px 0 4px;font-size:30px} h2{font-size:19px;margin:22px 0 8px}
+  .sub{color:var(--dim);margin:0 0 14px}
+  .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+  .fact{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px}
+  .fact b{display:block;font-size:24px;font-family:var(--display)} .fact span{color:var(--dim);font-size:13px}
+  table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px} th{color:var(--dim);font-weight:600;font-size:13px}
+  ul{padding-left:20px;line-height:1.55;margin:6px 0} li{margin:4px 0}
+  .warn{border-left:4px solid var(--danger);background:var(--surface);padding:12px 14px;border-radius:0 8px 8px 0;margin:14px 0}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .btn{font:inherit;font-weight:600;min-height:46px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .fine{color:var(--dim);font-size:13px;line-height:1.5;margin-top:18px}
+  .err{color:var(--danger);padding:20px 0}
+  @media print{.row{display:none} body{padding:0}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css"><script src="/gk.js"></script>
+</head>
+<body><div class="wrap">
+  <div class="brand"><i class="ic" data-i="shield" data-s="22"></i>Good Knight Roofing</div>
+  <div id="out"><p class="sub">Loading…</p></div>
+</div>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  var id = new URLSearchParams(location.search).get('id') || '';
+  function nice(d){ var p = String(d).split('-'); var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(p[1])-1]; return m+' '+Number(p[2])+', '+p[0]; }
+  function sizeWord(s){ return s>=1.75 ? 'golf ball or larger' : s>=1.5 ? 'ping pong ball' : s>=1.25 ? 'half dollar' : s>=1 ? 'quarter' : s>=0.88 ? 'nickel' : 'penny'; }
+  var text = '';
+  fetch('/api/area-report?id='+encodeURIComponent(id)).then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||'Report not found.'); return d; }); }).then(function(d){
+    var h = d.hail||{reports:[]}, rep = h.reports||[];
+    var place = d.name+(d.county?', '+d.county+' County':'');
+    var left = d.daysLeft;
+    var windowLine = left===null ? '' : left>0 ? 'About '+left+' days since the newest report until the one-year mark. Many policies set a one-year notice window for wind and hail claims, so tell the homeowner to check their own policy.' : 'The newest report is more than one year old. Many policies set a one-year notice window, so ask the homeowner to check theirs before anyone spends time on an inspection.';
+    var rows = rep.map(function(r){ return '<tr><td>'+esc(nice(r.date))+'</td><td>'+esc(r.size)+'" ('+sizeWord(r.size)+')</td></tr>'; }).join('');
+    var home = d.homeYear ? 'Homes here were built around '+d.homeYear+' (about '+d.homeAgeYears+' years old, a census estimate for the area).' : '';
+    var say = 'Hail up to '+h.max+' inch was reported near '+d.name+(h.newest?', most recently on '+nice(h.newest):'')+'. We are offering free roof inspections in the neighborhood. We cannot know whether this house was hit until we look.';
+    text = 'Storm report: '+place+'\nLargest hail reported: '+h.max+' inch\nReports in the last 12 months: '+h.count+'\nMost recent: '+(h.newest?nice(h.newest):'unknown')+'\n'+(home?home+'\n':'')+(d.streets.length?'Streets: '+d.streets.join(', ')+'\n':'')+'\nWhat to say: '+say+'\nAs of '+d.asOf+'. Reports are points on a map, not proof any house was hit.';
+    $('out').innerHTML =
+      '<h1>'+esc(d.name)+'</h1><p class="sub">'+esc(d.county?d.county+' County':'')+' · storm report as of '+esc(nice(d.asOf))+'</p>'+
+      '<div class="facts"><div class="fact"><b>'+esc(h.max)+'"</b><span>Largest hail reported</span></div><div class="fact"><b>'+esc(h.count)+'</b><span>Hail report'+(h.count===1?'':'s')+', last 12 months</span></div>'+
+      '<div class="fact"><b>'+(h.newest?esc(nice(h.newest)):'—')+'</b><span>Most recent</span></div><div class="fact"><b>'+(d.homeYear?esc(d.homeYear):'—')+'</b><span>Median year homes were built</span></div></div>'+
+      (h.quiet?'<p class="sub">This was a smaller storm. Other crews may have skipped it, but check every roof yourself.</p>':'')+
+      (rows?'<h2>When the hail was reported</h2><table><thead><tr><th>Date</th><th>Size</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
+      (windowLine?'<div class="warn"><b>Claim window.</b> '+esc(windowLine)+'</div>':'')+
+      (home?'<p>'+esc(home)+' Older roofs are more likely to show wear, but judge each roof, not the year.</p>':'')+
+      (d.streets.length?'<h2>Streets to work</h2><p>'+d.streets.map(esc).join(', ')+'</p>':'')+
+      '<h2>What to say</h2><ul><li>'+esc(say)+'</li><li>Say "hail was reported near here", never "your house was hit".</li><li>Offer a free inspection with nothing to sign.</li></ul>'+
+      '<h2>What not to say</h2><ul><li>Never promise insurance will pay.</li><li>Never offer to cover or waive a deductible. Colorado law does not allow it.</li><li>Do not pressure anyone. Leave your card and let them decide.</li><li>Respect "No Soliciting" signs.</li></ul>'+
+      '<div class="row"><button class="btn" id="copy">Copy report</button><button class="btn" onclick="window.print()">Print</button><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+d.lat+','+d.lon+'">Directions</a></div>'+
+      '<p class="fine">Hail reports come from the National Weather Service Storm Prediction Center and local storm reports. Each report is a point, and hail size is an estimate. This report shows where hail was reported near this area, not whether any particular roof was damaged.</p>';
+    $('copy').addEventListener('click', function(){ (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(function(){ $('copy').textContent='Copied'; }, function(){ $('copy').textContent='Press and hold the text to copy'; }); });
+  }).catch(function(e){ $('out').innerHTML = '<p class="err">'+esc(e.message||'Could not load the report.')+'</p>'; });
+})();
+</script>
+</body></html>

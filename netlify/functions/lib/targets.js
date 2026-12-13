@@ -18,6 +18,7 @@ export function rankTargets(reports, { minSize = 0.75, today = new Date(), limit
     const key = `${r.location}|${r.county}|${r.state}`;
     const g = groups.get(key) || { name: r.location || r.county || "Unnamed spot", county: r.county, state: r.state, count: 0, max: 0, newest: "", lat: r.lat, lon: r.lon };
     g.count++;
+    (g.reports ||= []).push({ date: r.date, size: r.sizeInches });
     if (r.date > g.newest) g.newest = r.date;
     if (r.sizeInches > g.max) { g.max = r.sizeInches; g.lat = r.lat; g.lon = r.lon; }
     groups.set(key, g);
@@ -29,7 +30,10 @@ export function rankTargets(reports, { minSize = 0.75, today = new Date(), limit
     // Closer to the one-year mark means the homeowner's window is closing: rank it up a little.
     const urgency = age >= 270 ? 2 : age >= 180 ? 1 : 0;
     const priority = sizePts(g.max) + Math.min(g.count, 5) * 0.4 + urgency;
-    out.push({ ...g, ageDays: age, daysLeft, priority: Math.round(priority * 10) / 10,
+    const reports = (g.reports || []).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 30);
+    // A smaller, less-reported storm: other crews may have skipped it. A hint only, not a promise.
+    const quiet = g.max <= 1.25 && g.count <= 3;
+    out.push({ ...g, reports, quiet, ageDays: age, daysLeft, priority: Math.round(priority * 10) / 10,
       tag: daysLeft <= 0 ? "past 1 year" : age >= 270 ? "deadline close" : age >= 180 ? "act soon" : "recent" });
   }
   return out.filter((g) => g.ageDays <= 400).sort((a, b) => b.priority - a.priority || b.max - a.max).slice(0, limit);

@@ -144,6 +144,12 @@ details.group>summary::-webkit-details-marker{display:none}
       <div id="targetList"><div class="empty">Loading…</div></div>
       <button class="btn ghost" id="refreshTargets" style="margin-top:8px">Refresh now</button>
     </div>
+    <div class="panel" id="areaPanel">
+      <h3>Work areas</h3>
+      <p class="note">Each area is a hail spot with a half-mile circle around it. Add this week's places, scout the streets, send people, and tap <b>Area done</b> when it is finished. Doors knocked count automatically from Door map pins inside the circle, plus anything you enter from SalesRabbit or AccuLynx. Street lists, home counts and home ages come from free map and Census data, so treat them as estimates and edit them.</p>
+      <div id="areaList"><div class="empty">Loading…</div></div>
+      <button class="btn ghost" id="addAreas" style="margin-top:8px">Add this week's places as areas</button>
+    </div>
     <div class="panel">
       <h3>This week so far</h3>
       <div class="tablewrap"><table><thead><tr><th>Day</th><th class="num">Doors</th><th class="num">Appts set</th><th class="num">Collected</th></tr></thead><tbody id="weekSoFar"></tbody></table></div>
@@ -804,6 +810,119 @@ details.group>summary::-webkit-details-marker{display:none}
     renderTargets();
   }
 
+  /* ---------- work areas ---------- */
+  var AREAS = [], AREA_BUSY = {};
+  function areaCard(a){
+    var p = a.progress||{}, h = a.hail||{}, m = a.manual||{}, done = a.status==='done';
+    var daysLeft = h.newest ? 365 - daysSince(h.newest) : null;
+    var chip = a.status==='done' ? '<span class="tag" style="margin:0">Done</span>' : a.status==='working' ? '<span class="tag" style="margin:0">In progress</span>' : '<span class="tag" style="margin:0">Not started</span>';
+    var pct = p.pct===null||p.pct===undefined ? null : p.pct;
+    var rep = p.knocked>0 ? Math.round((p.replaced||0)/p.knocked*100) : 0;
+    var auto = a.auto||{knocked:0};
+    var h2 = '<div class="panel area" data-id="'+esc(a.id)+'" style="background:var(--surface-2);margin-bottom:12px">'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h4 style="margin:0">'+esc(a.name)+(a.county?', '+esc(a.county)+' Co.':'')+'</h4>'+chip+'</div>'+
+      '<p class="note" style="margin:4px 0 8px">'+esc(h.max)+'" max hail · '+(h.count||0)+' report'+(h.count===1?'':'s')+' · newest '+esc(h.newest||'?')+
+        (h.quiet?' · <b>smaller storm, other crews may have skipped it</b>':'')+
+        (daysLeft!==null ? ' · <span class="'+(daysLeft<=90?'bad':'')+'">'+(daysLeft>0?daysLeft+' days to the one-year mark':'past one year')+'</span>' : '')+'</p>'+
+      '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span><b>'+(pct===null?'Set a door estimate':pct+'% done')+'</b></span><span class="note" style="margin:0">'+p.knocked+' knocked'+(a.estDoors?' of about '+a.estDoors:'')+'</span></div>'+
+        '<div style="height:10px;background:var(--surface);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:'+(pct||0)+'%;background:var(--ok)"></i></div>'+
+        '<p class="note" style="margin:4px 0 0">'+auto.knocked+' from Door map pins + '+(m.doors||0)+' entered</p></div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><span style="'+CHIP+'">Appointments: <b>'+(p.appts||0)+'</b></span><span style="'+CHIP+'">Signed jobs: <b>'+(p.signed||0)+'</b></span><span style="'+CHIP+'">Already replaced: <b>'+(p.replaced||0)+'</b>'+(p.knocked>0?' ('+rep+'% of doors)':'')+'</span></div>'+
+      (a.homeYear ? '<p class="note" style="margin:6px 0">Median home built about <b>'+a.homeYear+'</b> (roughly '+a.homeAgeYears+' years old, census tract estimate)</p>' : '')+
+      (a.streets&&a.streets.length ? '<details style="margin:6px 0"><summary class="note" style="cursor:pointer">Streets to work ('+a.streets.length+')</summary><p style="margin:6px 0">'+a.streets.map(function(x){ return esc(x.name); }).join(', ')+'</p></details>' : '')+
+      ((a.scoutNotes||[]).length ? '<p class="note" style="margin:4px 0">'+a.scoutNotes.map(esc).join(' ')+'</p>' : '')+
+      (a.note ? '<p class="note" style="margin:4px 0"><b>Note:</b> '+esc(a.note)+'</p>' : '')+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+
+        (done ? '<button class="btn ghost small" data-act="reopen">Reopen</button>' : (a.status==='new' ? '<button class="btn ghost small" data-act="start">Start working</button>' : '')+'<button class="btn small" data-act="done">Area done</button>')+
+        '<button class="btn ghost small" data-act="scout"'+(AREA_BUSY[a.id]==='scout'?' disabled':'')+'>'+(AREA_BUSY[a.id]==='scout'?'Scouting…':a.scoutedAt?'Re-scout streets':'Scout streets')+'</button>'+
+        '<button class="btn ghost small" data-act="commercial"'+(AREA_BUSY[a.id]==='commercial'?' disabled':'')+'>'+(AREA_BUSY[a.id]==='commercial'?'Looking…':a.commercialAt?'Refresh commercial':'Find commercial')+'</button>'+
+        '<a class="btn ghost small" target="_blank" rel="noopener" href="/area-report.html?id='+encodeURIComponent(a.id)+'">Storm report</a>'+
+        '<button class="btn ghost small" data-act="copyreport">Copy report link</button>'+
+        '<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+a.lat+','+a.lon+'">Directions</a></div>'+
+      '<details style="margin-top:8px"><summary class="note" style="cursor:pointer">Edit numbers and notes</summary>'+
+        '<div class="fields" style="margin-top:8px">'+
+        '<div class="field"><label>Estimated doors</label><input type="number" inputmode="numeric" min="0" data-k="estDoors" value="'+(a.estDoors||'')+'"></div>'+
+        '<div class="field"><label>Radius (miles)</label><input type="number" inputmode="decimal" step="0.1" min="0.1" max="3" data-k="radiusMi" value="'+(a.radiusMi||0.5)+'"></div>'+
+        '<div class="field"><label>Doors knocked (not on Door map)</label><input type="number" inputmode="numeric" min="0" data-k="m.doors" value="'+(m.doors||0)+'"></div>'+
+        '<div class="field"><label>Appointments (not on Door map)</label><input type="number" inputmode="numeric" min="0" data-k="m.appts" value="'+(m.appts||0)+'"></div>'+
+        '<div class="field"><label>Signed jobs (not on Door map)</label><input type="number" inputmode="numeric" min="0" data-k="m.signed" value="'+(m.signed||0)+'"></div>'+
+        '<div class="field"><label>Roofs already replaced</label><input type="number" inputmode="numeric" min="0" data-k="m.replaced" value="'+(m.replaced||0)+'"></div>'+
+        '<div class="field" style="grid-column:1/-1"><label>Note</label><input type="text" maxlength="500" data-k="note" value="'+esc(a.note||'')+'"></div></div>'+
+        '<p class="note" style="margin:4px 0">Enter SalesRabbit or AccuLynx counts here for doors that were not pinned in the Door map, so nothing is counted twice.</p>'+
+        '<button class="btn small" data-act="saveedit">Save numbers</button> <button class="btn ghost small" data-act="remove">Remove area</button></details>'+
+      commercialHtml(a)+'</div>';
+    return h2;
+  }
+  function commercialHtml(a){
+    if(a.commercialError) return '<p class="note bad" style="margin:8px 0 0">'+esc(a.commercialError)+'</p>';
+    if(!a.commercialAt) return '';
+    var c = a.commercial||[];
+    if(!c.length) return '<p class="note" style="margin:8px 0 0">No large commercial buildings found on the map within 1.5 miles.</p>';
+    return '<details style="margin-top:8px"><summary class="note" style="cursor:pointer"><b>Commercial buildings ('+c.length+')</b>, 15,000+ sq ft, from the map</summary>'+
+      c.map(function(b){
+        var q = (b.address||b.lat+','+b.lon)+' '+(a.county||'')+' County Colorado assessor property owner';
+        var type = (b.type||'building').replace(/^./,function(x){return x.toUpperCase();});
+        return '<div style="border-top:1px solid var(--line);padding:8px 0"><b>'+esc(b.name||type+' building')+'</b> <span class="note" style="margin:0">'+esc(b.type||'')+' · about '+Number(b.sqft).toLocaleString()+' sq ft</span>'+
+          '<div class="note" style="margin:2px 0">'+esc(b.address||'No address on the map')+'</div>'+
+          '<div style="display:flex;flex-wrap:wrap;gap:6px"><a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+b.lat+','+b.lon+'">Directions</a>'+
+          '<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">Find owner</a>'+
+          (b.phone?'<a class="btn ghost small" href="tel:'+esc(b.phone)+'">Call</a>':'')+
+          (/^https?:\/\//.test(b.website||'')?'<a class="btn ghost small" target="_blank" rel="noopener" href="'+esc(b.website)+'">Website</a>':'')+'</div></div>';
+      }).join('')+
+      '<p class="note" style="margin:6px 0 0">Owner and manager names are not on the map. Use Find owner for the county assessor record, then see the Commercial Roofing Playbook for how to reach them.</p></details>';
+  }
+  function renderAreas(){
+    var el = $('areaList');
+    if(!AREAS.length){ el.innerHTML = '<div class="empty">No areas yet. Tap the button below to turn this week\'s places into areas.</div>'; return; }
+    var open = AREAS.filter(function(a){ return a.status!=='done'; }), dn = AREAS.filter(function(a){ return a.status==='done'; });
+    el.innerHTML = open.map(areaCard).join('') + (dn.length ? '<details style="margin-top:8px"><summary class="note" style="cursor:pointer"><b>Done ('+dn.length+')</b></summary>'+dn.map(areaCard).join('')+'</details>' : '');
+  }
+  async function loadAreas(){
+    try{ var r = await afetch('/api/areas'); if(r.ok){ AREAS = (await r.json()).areas||[]; } else { $('areaList').innerHTML = '<div class="empty">Could not load areas.</div>'; return; } }
+    catch(e){ $('areaList').innerHTML = '<div class="empty">Could not load areas. Check your connection.</div>'; return; }
+    renderAreas();
+  }
+  function replaceArea(a){ for(var i=0;i<AREAS.length;i++){ if(AREAS[i].id===a.id){ AREAS[i]=a; return; } } AREAS.push(a); }
+  async function areaCall(method, body, url){
+    var r = await afetch(url||'/api/areas', {method:method, headers:{'Content-Type':'application/json'}, body: body?JSON.stringify(body):undefined});
+    var d = await r.json().catch(function(){return {};});
+    if(!r.ok) throw new Error(d.error||'Something went wrong. Try again.');
+    return d;
+  }
+  $('addAreas').addEventListener('click', async function(){
+    var b = $('addAreas'); b.disabled = true; b.textContent = 'Adding… this can take 15 seconds';
+    try{ var d = await areaCall('POST',{action:'add'}); AREAS = d.areas||[]; renderAreas(); toast(d.added ? d.added+' area'+(d.added===1?'':'s')+' added. Tap Scout streets on each.' : 'Nothing new to add. Those places are already areas.'); }
+    catch(e){ toast(e.message); }
+    b.disabled = false; b.textContent = "Add this week's places as areas";
+  });
+  $('areaList').addEventListener('click', async function(e){
+    var btn = e.target.closest('button[data-act]'); if(!btn) return;
+    var card = btn.closest('.area'), id = card.dataset.id, act = btn.dataset.act;
+    try{
+      if(act==='start'||act==='done'||act==='reopen'){
+        var d = await areaCall('PATCH',{id:id,status: act==='start'?'working':act==='done'?'done':'working'}); replaceArea(d.area); renderAreas(); toast(act==='done'?'Area marked done.':'Area updated.');
+      } else if(act==='scout'||act==='commercial'){
+        AREA_BUSY[id]=act; renderAreas();
+        try{ var d2 = await areaCall('POST',{action:act,id:id}); replaceArea(d2.area); toast(act==='scout'?'Streets scouted.':'Commercial list updated.'); }
+        finally{ delete AREA_BUSY[id]; renderAreas(); }
+      } else if(act==='copyreport'){
+        var link = location.origin+'/area-report.html?id='+encodeURIComponent(id);
+        try{ await navigator.clipboard.writeText(link); toast('Report link copied.'); }catch(x){ toast(link); }
+      } else if(act==='saveedit'){
+        var body = {id:id, manual:{}};
+        card.querySelectorAll('[data-k]').forEach(function(inp){ var k=inp.dataset.k;
+          if(k.indexOf('m.')===0) body.manual[k.slice(2)] = inp.value===''?0:Number(inp.value);
+          else if(k==='note') body.note = inp.value;
+          else if(k==='estDoors') body.estDoors = inp.value===''?0:Number(inp.value);
+          else if(k==='radiusMi') body.radiusMi = Number(inp.value); });
+        var d3 = await areaCall('PATCH', body); replaceArea(d3.area); renderAreas(); toast('Saved.');
+      } else if(act==='remove'){
+        if(!confirm('Remove this area and its numbers?')) return;
+        await areaCall('DELETE', null, '/api/areas?id='+encodeURIComponent(id)); AREAS = AREAS.filter(function(a){ return a.id!==id; }); renderAreas(); toast('Area removed.');
+      }
+    }catch(err){ toast(err.message); }
+  });
+
   /* ---------- events ---------- */
   function showTab(name){
     document.querySelectorAll('nav.tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab===name?'true':'false'); });
@@ -934,7 +1053,7 @@ details.group>summary::-webkit-details-marker{display:none}
       var d = await r.json().catch(function(){return {};});
       if(!r.ok) throw new Error(d.error||'Could not sign in.');
       try{ localStorage.setItem('gk:mgr', d.token); }catch(x){}
-      $('loginPw').value=''; $('loginGate').hidden=true; loadAll(); loadSurvey(); loadQuiz(); loadTargets(false);
+      $('loginPw').value=''; $('loginGate').hidden=true; loadAll(); loadSurvey(); loadQuiz(); loadTargets(false); loadAreas();
     }catch(err){ $('loginMsg').textContent = err.message; }
   });
 
@@ -956,7 +1075,7 @@ details.group>summary::-webkit-details-marker{display:none}
   function renderAll(){ renderPace(); renderToday(); renderWeekly(); renderCulture(); renderQuiz(); renderChecklist(); renderBonus(); renderSetup(); }
 
   /* ---------- boot ---------- */
-  renderAll(); loadSurvey(); loadQuiz(); loadTargets(false);
+  renderAll(); loadSurvey(); loadQuiz(); loadTargets(false); loadAreas();
   var savedTab = 'today'; try{ savedTab = localStorage.getItem('gk:tab') || 'today'; }catch(e){}
   var hashTab = (location.hash||'').slice(1); if(document.getElementById('tab-'+hashTab)) savedTab = hashTab;
   if(document.getElementById('tab-'+savedTab)) showTab(savedTab);
