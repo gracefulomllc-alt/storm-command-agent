@@ -1,23 +1,5 @@
+@import url("/theme.css");
 /* Good Knight shared design system. Load last in <head>. */
-:root {
-  color-scheme: light dark;
-  --bg:#EDF0F4; --surface:#FFFFFF; --surface-2:#E4E9EF; --line:#CBD3DD;
-  --ink:#141A21; --dim:#56626F; --brass:#8A6C09; --brass-fill:#C9A227; --on-brass:#17140A;
-  --primary:#1F3A5F; --on-primary:#FFFFFF;
-  --good:#2A7750; --danger:#B03F27; --amber:#B7791F; --info:#2F5D9E;
-  --display:'Zilla Slab',Georgia,'Times New Roman',serif;
-  --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  /* names the older pages already use */
-  --panel:var(--surface); --panel2:var(--surface-2); --border:var(--line); --text:var(--ink); --muted:var(--dim);
-  --blue:var(--primary); --green:var(--good); --red:var(--danger); --high:var(--danger); --mid:var(--amber); --low:#6B7785;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg:#10151A; --surface:#1A2128; --surface-2:#232C35; --line:#2F3A46;
-    --ink:#E8ECF0; --dim:#9AA6B2; --brass:#D6B031; --brass-fill:#C9A227;
-    --primary:#3F6FB5; --good:#3F9B70; --danger:#D4553C; --amber:#D9902F; --info:#6C9AE0;
-  }
-}
 html { -webkit-text-size-adjust:100%; }
 body { font-family:var(--body); font-size:16px; line-height:1.5; background:var(--bg); color:var(--ink); }
 h1,h2,h3,h4 { font-family:var(--display); font-weight:600; letter-spacing:0; text-transform:none; color:var(--ink); }
@@ -30,8 +12,8 @@ a { color:var(--brass); }
 .ic-svg { display:block; }
 
 /* surfaces */
-.card, .rep-card, .strip, .panel, .sheet { background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:none; color:var(--ink); }
-.sheet { border-radius:14px 14px 0 0; border-top:3px solid var(--brass-fill); }
+.card, .rep-card, .strip, .panel, .sheet { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius,12px); box-shadow:var(--shadow); color:var(--ink); }
+.sheet { border-radius:16px 16px 0 0; border-top:3px solid var(--brass-fill); }
 .panel { background:var(--surface); }
 .meta, .sub, .date, .src, .hint, .barlabels { color:var(--dim); }
 
@@ -67,3 +49,7 @@ header { background:var(--surface) !important; border-color:var(--line); }
 .bar { background:var(--surface-2); }
 
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
+
+button, .btn, a.tile, .gkdock a { -webkit-tap-highlight-color:transparent; }
+button, .btn { min-height:40px; }
+html { scroll-behavior:smooth; }

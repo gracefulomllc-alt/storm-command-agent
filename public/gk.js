@@ -30,6 +30,9 @@
     layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     refresh: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v4h-4"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+    dots: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
   };
   function icon(name, size) {
     const s = size || 22;
@@ -42,5 +45,53 @@
     });
   }
   window.GK = { icon, hydrate };
-  document.addEventListener('DOMContentLoaded', () => hydrate());
+
+  // ---- theme: lighter dark by default, light on request. Set before first paint. ----
+  const root = document.documentElement;
+  function getTheme() { try { return localStorage.getItem('gk:theme') || 'dark'; } catch (e) { return 'dark'; } }
+  function setTheme(t) { root.dataset.theme = t; try { localStorage.setItem('gk:theme', t); } catch (e) {} }
+  root.dataset.theme = getTheme();
+  const meta = () => { let m = document.querySelector('meta[name="theme-color"]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); } m.content = root.dataset.theme === 'light' ? '#FFFFFF' : '#26344A'; };
+
+  // ---- shared navigation ----
+  const MAIN = [
+    { href: '/', label: 'Home', icon: 'home', match: ['/', '/index.html'] },
+    { href: '/storms.html', label: 'Storms', icon: 'storm', match: ['/storms.html'] },
+    { href: '/map.html', label: 'Door map', short: 'Doors', icon: 'door', match: ['/map.html'] },
+    { href: '/lookup.html', label: 'Address check', short: 'Look up', icon: 'search', match: ['/lookup.html'] },
+    { href: '/team.html', label: 'Team', icon: 'team', match: ['/team.html'] },
+    { href: '/desk.html', label: 'Manager Desk', short: 'Desk', icon: 'desk', match: ['/desk.html'] },
+  ];
+  const MORE = [
+    { href: '/rep.html', label: 'Rep check-in' },
+    { href: '/playbook.html', label: 'Canvasser playbook' },
+    { href: '/interviews.html', label: 'Interview templates' },
+  ];
+  // Pages with their own full-screen layout, or meant for candidates, get no bar.
+  const NO_SHELL = ['/map.html', '/survey.html', '/style-quiz.html', '/culture-fit.html', '/area-report.html', '/rep.html'];
+  function shell() {
+    const path = location.pathname.replace(/\/index\.html$/, '/') || '/';
+    if (NO_SHELL.includes(path) || document.body.hasAttribute('data-no-shell')) return;
+    const cur = it => it.match.includes(path) ? ' aria-current="page"' : '';
+    const bar = document.createElement('div');
+    bar.className = 'gkbar'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', 'Main');
+    bar.innerHTML =
+      `<a class="gkbrand" href="/">${icon('shield', 24)}<span>Good Knight</span></a>` +
+      `<div class="gklinks">${MAIN.map(i => `<a href="${i.href}"${cur(i)}>${icon(i.icon, 18)}${i.label}</a>`).join('')}</div>` +
+      `<span class="gkspace"></span>` +
+      `<details class="gkmore"><summary aria-label="More pages">${icon('dots', 22)}<span class="gkmoretxt" style="display:none">More</span></summary><div class="gkmenu">${MORE.map(i => `<a href="${i.href}">${i.label}</a>`).join('')}</div></details>` +
+      `<button class="gktheme" type="button" aria-label="Switch between dark and light screens"></button>`;
+    const dock = document.createElement('div');
+    dock.className = 'gkdock'; dock.setAttribute('role', 'navigation'); dock.setAttribute('aria-label', 'Pages');
+    dock.innerHTML = MAIN.map(i => `<a href="${i.href}"${cur(i)}><span class="ic">${icon(i.icon, 22)}</span>${i.short || i.label}</a>`).join('');
+    document.body.classList.add('gk-shell');
+    document.body.prepend(bar);
+    document.body.appendChild(dock);
+    const tb = bar.querySelector('.gktheme');
+    const paint = () => { tb.innerHTML = icon(root.dataset.theme === 'light' ? 'moon' : 'sun', 20); tb.title = root.dataset.theme === 'light' ? 'Switch to dark' : 'Switch to light'; meta(); };
+    tb.addEventListener('click', () => { setTheme(root.dataset.theme === 'light' ? 'dark' : 'light'); paint(); });
+    paint();
+    document.addEventListener('click', e => { const d = bar.querySelector('.gkmore'); if (d && d.open && !d.contains(e.target)) d.open = false; });
+  }
+  document.addEventListener('DOMContentLoaded', () => { hydrate(); shell(); meta(); });
 })();
