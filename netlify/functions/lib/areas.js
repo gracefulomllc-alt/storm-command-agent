@@ -77,7 +77,11 @@ export async function medianYearBuilt(lat, lon) {
   const g = await getJson(`https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=${lon}&y=${lat}&benchmark=Public_AR_Current&vintage=Current_Current&format=json`, {}, 8000);
   const tract = g && g.result && g.result.geographies && (g.result.geographies["Census Tracts"] || [])[0];
   if (!tract) return null;
-  const d = await getJson(`https://api.census.gov/data/2023/acs/acs5?get=B25035_001E&for=tract:${tract.TRACT}&in=state:${tract.STATE}%20county:${tract.COUNTY}`, {}, 8000);
+  return medianYearFromTract({ state: tract.STATE, county: tract.COUNTY, tract: tract.TRACT });
+}
+
+export async function medianYearFromTract({ state, county, tract }) {
+  const d = await getJson(`https://api.census.gov/data/2023/acs/acs5?get=B25035_001E&for=tract:${tract}&in=state:${state}%20county:${county}`, {}, 8000);
   const v = Number(d && d[1] && d[1][0]);
   return Number.isFinite(v) && v > 1800 && v <= new Date().getFullYear() ? v : null;
 }

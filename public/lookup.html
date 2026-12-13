@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Good Knight — Storm check by address</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;padding:0 16px 90px}
+  .wrap{max-width:680px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:8px;color:var(--brass);font-family:var(--display);font-weight:600;font-size:15px;padding:18px 0 4px}
+  .brand a{color:inherit;text-decoration:none}
+  h1{margin:12px 0 6px;font-size:30px} h2{font-size:19px;margin:24px 0 8px}
+  .lede{color:var(--dim);line-height:1.55;margin:0 0 16px}
+  form{display:flex;gap:8px;flex-wrap:wrap}
+  input[type=text]{flex:1 1 240px;font:inherit;font-size:17px;padding:13px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:0}
+  .go{min-height:50px;font:inherit;font-size:17px;font-weight:600;border:none;border-radius:8px;background:var(--primary);color:var(--on-primary);cursor:pointer;padding:0 22px}
+  .go[disabled]{opacity:.5}
+  .where{margin:16px 0 4px;font-weight:600} .fine{color:var(--dim);font-size:13px;line-height:1.5}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .card{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px}
+  .card b{display:block;font-size:26px;font-family:var(--display)} .card span{color:var(--dim);font-size:13px;line-height:1.4;display:block}
+  .warn{border-left:4px solid var(--danger);background:var(--surface);padding:12px 14px;border-radius:0 8px 8px 0;margin:14px 0;line-height:1.5}
+  .info{border-left:4px solid var(--brass-fill);background:var(--surface);padding:12px 14px;border-radius:0 8px 8px 0;margin:14px 0;line-height:1.5}
+  table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top} th{color:var(--dim);font-weight:600;font-size:13px}
+  details summary{cursor:pointer;color:var(--dim);padding:8px 0}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+  .btn{font:inherit;font-weight:600;min-height:46px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .err{color:var(--danger);padding:14px 0;line-height:1.5}
+  ul{padding-left:20px;line-height:1.55;margin:6px 0}
+  @media print{form,.row{display:none} body{padding:0}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css"><script src="/gk.js"></script>
+</head>
+<body><div class="wrap">
+  <div class="brand"><i class="ic" data-i="shield" data-s="22"></i><a href="/">Good Knight Roofing</a></div>
+  <h1>Storm check by address</h1>
+  <p class="lede">Type a street address with the city, or a ZIP code. You get hail and wind reports within 5 miles over the last 2 years, National Weather Service warnings that covered the spot, and federal storm declarations for the county.</p>
+  <form id="f"><input type="text" id="q" autocomplete="street-address" maxlength="120" placeholder="123 Main St, Loveland CO, or 80537" aria-label="Street address or ZIP code"><button class="go" id="go" type="submit">Check</button></form>
+  <div id="out" aria-live="polite"></div>
+  <p class="fine" style="margin-top:22px">Sources: National Weather Service local storm reports and warnings (through the Iowa State Mesonet), NOAA Storm Prediction Center daily reports, FEMA disaster declarations, and U.S. Census data. Insurance claim data is not public, so this shows where storms were reported, not who filed a claim or who was paid. Each report is a point from a spotter or the public, and sizes and speeds are estimates. No report near an address does not prove no hail fell there. Never promise coverage.</p>
+</div>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function nice(d){ var p=String(d).split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(p[1])-1]+' '+Number(p[2])+', '+p[0]; }
+  function plural(n,w){ return n+' '+w+(n===1?'':'s'); }
+  var copyText = '';
+  function table(head, rows, max){
+    if(!rows.length) return '';
+    var h = '<thead><tr>'+head.map(function(x){ return '<th>'+x+'</th>'; }).join('')+'</tr></thead>';
+    function body(rs){ return '<tbody>'+rs.map(function(r){ return '<tr>'+r.map(function(c){ return '<td>'+c+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody>'; }
+    if(rows.length<=max) return '<table>'+h+body(rows)+'</table>';
+    return '<table>'+h+body(rows.slice(0,max))+'</table><details><summary>Show '+(rows.length-max)+' more</summary><table>'+h+body(rows.slice(max))+'</table></details>';
+  }
+  function render(d){
+    var h=d.hail, w=d.wind, lines=[];
+    var head = '<p class="where">'+esc(d.query.label)+'</p>'+
+      (d.query.kind==='zip' ? '<p class="fine">This is the center of the ZIP code. Type a street address for results around one house.</p>' : d.query.kind==='street' ? '<p class="fine">Matched by street name only, so the point may be off by a block or more.</p>' : '')+
+      '<p class="fine">'+esc(nice(d.from))+' to '+esc(nice(d.to))+(d.query.county?' · '+esc(d.query.county):'')+'</p>';
+    var cards = '<div class="cards">'+
+      '<div class="card"><b>'+h.r3+'</b><span>hail reports within 3 miles'+(h.r3?', largest '+h.max3+'"':'')+'<br>'+h.r1+' within 1 mile · '+h.r5+' within 5</span></div>'+
+      '<div class="card"><b>'+w.r3+'</b><span>wind reports within 3 miles (58+ mph or damage)'+(w.maxMph3?', top '+w.maxMph3+' mph':'')+'<br>'+w.r1+' within 1 mile · '+w.r5+' within 5</span></div>'+
+      '<div class="card"><b>'+d.warningCount+'</b><span>severe thunderstorm or tornado warnings covered this spot</span></div>'+
+      '<div class="card"><b>'+(d.homeYear||'—')+'</b><span>'+(d.homeYear?'median year homes were built here (about '+d.homeAgeYears+' years old, census estimate)':'home age not available')+'</span></div></div>';
+    var win = '';
+    if(h.newest3){
+      var left = 365 - h.ageDays;
+      win = '<div class="'+(left<=90?'warn':'info')+'"><b>Newest hail within 3 miles: '+esc(nice(h.newest3.date))+' ('+h.newest3.sizeInches+'", '+h.newest3.distMi+' mi away).</b> '+
+        (left>0 ? 'That is '+h.ageDays+' days ago, about '+left+' days from the one-year mark. ' : 'That is more than a year ago. ')+
+        'Many policies set a one-year notice window for wind and hail claims, so the homeowner should check their own policy.</div>';
+    }
+    var hailRows = h.list.map(function(r){ return [esc(nice(r.date)), esc(r.sizeInches)+'"', esc(r.distMi)+' mi', esc(r.location||'')]; });
+    var windRows = w.list.map(function(r){ return [esc(nice(r.date)), esc(r.kind==='wind damage' ? 'wind damage'+(r.mph?', '+r.mph+' mph':'') : r.mph+' mph gust'), esc(r.distMi)+' mi', esc(r.remark||r.location||'')]; });
+    var warnRows = d.warnings.map(function(x){
+      var tags=[]; if(x.hailTag!=null) tags.push('hail '+x.hailTag+'"'); if(x.windTag!=null) tags.push('wind '+x.windTag+' mph'); if(x.damageTag) tags.push(String(x.damageTag).toLowerCase()+' damage threat');
+      return [esc(nice(x.date)), esc(x.type), esc(tags.join(', ')||'no tags')]; });
+    var femaRows = d.declarations.map(function(x){ return [esc(nice(x.date)), esc(x.title||x.type), esc('DR-'+x.number)]; });
+    var html = head+cards+win+
+      (hailRows.length?'<h2>Hail reports</h2>'+table(['Date','Size','Distance','Place'],hailRows,12):'<h2>Hail reports</h2><p>No hail reports within 5 miles in the last 2 years.</p>')+
+      (windRows.length?'<h2>Wind reports</h2>'+table(['Date','Wind','Distance','Note'],windRows,10):'<h2>Wind reports</h2><p>No 58+ mph gusts or wind damage reports within 5 miles in the last 2 years.</p>')+
+      '<h2>Warnings that covered this spot</h2>'+(warnRows.length?table(['Date','Warning','Forecast tags'],warnRows,8)+'<p class="fine">Tags are what the forecaster expected when the warning was issued, not what fell.</p>':'<p>No severe thunderstorm or tornado warnings covered this exact spot in the last 2 years.</p>')+
+      '<h2>Federal storm declarations, '+esc(d.query.county||'county')+' (last 5 years)</h2>'+(femaRows.length?table(['Declared','Event','Number'],femaRows,8):'<p>None found.</p>')+
+      (d.notes.length?'<div class="info">'+d.notes.map(esc).join(' ')+'</div>':'')+
+      '<div class="row"><button class="btn" id="copy" type="button">Copy summary</button><button class="btn" type="button" onclick="window.print()">Print</button></div>';
+    lines.push('Storm check: '+d.query.label, 'Period: '+d.from+' to '+d.to,
+      'Hail reports within 1/3/5 mi: '+h.r1+' / '+h.r3+' / '+h.r5+(h.r3?'; largest within 3 mi '+h.max3+'"':'')+(h.newest3?'; newest within 3 mi '+h.newest3.date:''),
+      'Wind reports (58+ mph or damage) within 1/3/5 mi: '+w.r1+' / '+w.r3+' / '+w.r5+(w.maxMph3?'; top within 3 mi '+w.maxMph3+' mph':''),
+      'Warnings covering this spot: '+d.warningCount, 'Federal storm declarations, last 5 years: '+d.declarations.length,
+      d.homeYear?'Median home built: '+d.homeYear:'',
+      'Sources: NWS local storm reports and warnings, NOAA SPC, FEMA, Census. Reports are points, not proof of damage, and claim data is not public.');
+    copyText = lines.filter(Boolean).join('\n');
+    $('out').innerHTML = html;
+    $('copy').addEventListener('click', function(){ (navigator.clipboard?navigator.clipboard.writeText(copyText):Promise.reject()).then(function(){ $('copy').textContent='Copied'; }, function(){ $('copy').textContent='Press and hold to copy'; }); });
+  }
+  async function run(q){
+    q = String(q||'').trim(); if(q.length<3) return;
+    $('go').disabled = true; $('go').textContent = 'Checking…';
+    $('out').innerHTML = '<p class="lede" style="margin-top:16px">Checking storm reports. This can take up to 20 seconds.</p>';
+    try{
+      var r = await fetch('/api/lookup?q='+encodeURIComponent(q)); var d = await r.json().catch(function(){ return {}; });
+      if(!r.ok) throw new Error(d.error||'Something went wrong. Try again.');
+      render(d);
+      try{ history.replaceState(null,'','?q='+encodeURIComponent(q)); }catch(e){}
+    }catch(e){ $('out').innerHTML = '<p class="err">'+esc(e.message)+'</p>'; }
+    $('go').disabled = false; $('go').textContent = 'Check';
+  }
+  $('f').addEventListener('submit', function(e){ e.preventDefault(); run($('q').value); });
+  var pre = new URLSearchParams(location.search).get('q'); if(pre){ $('q').value = pre; run(pre); }
+})();
+</script>
+</body></html>
