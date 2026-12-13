@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Good Knight — Where to send canvassers</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;padding:0 16px 40px}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{margin:6px 0 4px;font-size:32px} .sub{color:var(--dim);margin:0 0 18px;line-height:1.5}
+  .grid{display:grid;gap:14px;grid-template-columns:1fr}
+  @media(min-width:860px){.grid{grid-template-columns:1fr 1fr}}
+  .place{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+  .place.first{border-color:var(--brass-fill);box-shadow:0 0 0 1px var(--brass-fill),var(--shadow)}
+  .top{display:flex;gap:12px;align-items:flex-start}
+  .rank{flex:none;width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:18px;color:var(--brass)}
+  .first .rank{background:var(--brass-fill);color:var(--on-brass)}
+  .place h2{margin:0;font-size:21px;line-height:1.2} .county{color:var(--dim);font-size:14px}
+  .hail{font-size:17px;line-height:1.45} .hail b{font-family:var(--display);font-size:24px}
+  .pills{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--surface-2);color:var(--ink)}
+  .pill.hot{background:var(--danger);color:#fff} .pill.warm{background:var(--amber);color:#1A1608} .pill.go{background:var(--good);color:#06210F}
+  .streets{color:var(--dim);font-size:14.5px;line-height:1.5} .streets b{color:var(--ink)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+  .sbtn{font:inherit;font-weight:600;min-height:46px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .sbtn.main{background:var(--primary);color:var(--on-primary);border-color:transparent}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .fine{color:var(--dim);font-size:13px;line-height:1.5;margin-top:20px} .err{color:var(--danger);padding:20px 0}
+  @media print{.actions,.row,.gkbar,.gkdock{display:none!important} body{padding:0}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gk.css"><script src="/gk.js"></script>
+</head>
+<body><div class="wrap">
+  <h1>Where to send canvassers</h1>
+  <p class="sub" id="sub">Loading the list…</p>
+  <div class="actions" id="bar" hidden><button class="sbtn" id="copy" type="button">Copy list</button><button class="sbtn" type="button" onclick="window.print()">Print</button><a class="sbtn" href="/lookup.html">Check another address</a></div>
+  <div class="grid" id="out"></div>
+  <p class="fine" id="fine" hidden>Ranked by hail size, number of reports and how close the one-year mark is. Hail reports are single points, so hail did not necessarily hit every street nearby, and a report is not proof of damage. Many policies set a one-year notice window for wind and hail claims; the homeowner should check their own policy. Start with the top place and work down.</p>
+</div>
+<script>
+(function(){
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function nice(d){var p=String(d).split('-');return M[Number(p[1])-1]+' '+Number(p[2])+', '+p[0];}
+  var copyText='';
+  function card(p,i){
+    var pills='';
+    if(p.daysLeft!==null){
+      pills += p.daysLeft<=0 ? '<span class="pill hot">Past 1 year</span>' : p.daysLeft<=90 ? '<span class="pill hot">'+p.daysLeft+' days left to file</span>' : p.daysLeft<=180 ? '<span class="pill warm">'+p.daysLeft+' days left to file</span>' : '<span class="pill go">'+p.daysLeft+' days left to file</span>';
+    }
+    if(p.quiet) pills+='<span class="pill">Quiet hit: other crews may have skipped it</span>';
+    if(p.homeAgeYears) pills+='<span class="pill">Homes about '+p.homeAgeYears+' years old</span>';
+    var streets = p.streets&&p.streets.length ? '<div class="streets"><b>Streets:</b> '+p.streets.map(esc).join(', ')+'</div>' : '<div class="streets">Start in the middle of '+esc(p.name)+' and work outward block by block.</div>';
+    var dir = 'https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon;
+    return '<div class="place'+(i===0?' first':'')+'"><div class="top"><div class="rank">'+(i+1)+'</div><div><h2>'+esc(p.name)+'</h2><div class="county">'+esc(p.county||'')+(i===0?' · Start here':'')+'</div></div></div>'+
+      '<div class="hail"><b>'+p.max+'"</b> hail, '+p.count+' report'+(p.count===1?'':'s')+', newest '+esc(nice(p.newest))+'</div>'+
+      '<div class="pills">'+pills+'</div>'+streets+
+      '<div class="row"><a class="sbtn main" href="'+dir+'" target="_blank" rel="noopener">Directions</a>'+
+      (p.id?'<a class="sbtn" href="/area-report.html?id='+encodeURIComponent(p.id)+'">Storm report</a>':'')+
+      '<a class="sbtn" href="/lookup.html?q='+encodeURIComponent(p.name+(p.county?', '+p.county:'')+', Colorado')+'">Address check</a></div></div>';
+  }
+  fetch('/api/send-list').then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.error||'Could not load the list.'); return d;});}).then(function(d){
+    var ps=d.places||[];
+    if(!ps.length){ $('sub').textContent='No qualifying hail places right now. Skip the drive and work referrals or old leads.'; return; }
+    $('sub').textContent=ps.length+' place'+(ps.length===1?'':'s')+', best first. Hail 0.75" and up on the Front Range, last 12 months. Updated '+nice(d.asOf)+'.';
+    $('out').innerHTML=ps.map(card).join(''); $('bar').hidden=false; $('fine').hidden=false;
+    copyText='Where to send canvassers ('+nice(d.asOf)+')\n'+ps.map(function(p,i){return (i+1)+'. '+p.name+(p.county?' ('+p.county+')':'')+': '+p.max+'" hail, '+p.count+' reports, newest '+nice(p.newest)+(p.daysLeft!==null?', '+p.daysLeft+' days left to file':'');}).join('\n');
+    $('copy').addEventListener('click',function(){(navigator.clipboard?navigator.clipboard.writeText(copyText):Promise.reject()).then(function(){$('copy').textContent='Copied';},function(){$('copy').textContent='Press and hold to copy';});});
+  }).catch(function(e){ $('sub').innerHTML='<span class="err">'+esc(e.message)+'</span>'; });
+})();
+</script>
+</body></html>

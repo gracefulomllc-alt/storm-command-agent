@@ -60,3 +60,5 @@
 html { overflow-x:clip; }
 body.gk-shell { padding-top:0 !important; }
 .gkbar { margin-bottom:14px; }
+
+@media (min-width:821px) and (max-width:1120px) { .gkbar .gklinks a svg { display:none; } .gkbar .gklinks a { padding:9px 8px; } }

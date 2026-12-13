@@ -56,7 +56,8 @@
   // ---- shared navigation ----
   const MAIN = [
     { href: '/', label: 'Home', icon: 'home', match: ['/', '/index.html'] },
-    { href: '/storms.html', label: 'Storms', icon: 'storm', match: ['/storms.html'] },
+    { href: '/send.html', label: 'Where to send', short: 'Send', icon: 'pin', match: ['/send.html'] },
+    { href: '/storms.html', label: 'Storms', icon: 'storm', dock: false, match: ['/storms.html'] },
     { href: '/map.html', label: 'Door map', short: 'Doors', icon: 'door', match: ['/map.html'] },
     { href: '/lookup.html', label: 'Address check', short: 'Look up', icon: 'search', match: ['/lookup.html'] },
     { href: '/team.html', label: 'Team', icon: 'team', match: ['/team.html'] },
@@ -83,7 +84,7 @@
       `<button class="gktheme" type="button" aria-label="Switch between dark and light screens"></button>`;
     const dock = document.createElement('div');
     dock.className = 'gkdock'; dock.setAttribute('role', 'navigation'); dock.setAttribute('aria-label', 'Pages');
-    dock.innerHTML = MAIN.map(i => `<a href="${i.href}"${cur(i)}><span class="ic">${icon(i.icon, 22)}</span>${i.short || i.label}</a>`).join('');
+    dock.innerHTML = MAIN.filter(i => i.dock !== false).map(i => `<a href="${i.href}"${cur(i)}><span class="ic">${icon(i.icon, 22)}</span>${i.short || i.label}</a>`).join('');
     document.body.classList.add('gk-shell');
     document.body.prepend(bar);
     document.body.appendChild(dock);
