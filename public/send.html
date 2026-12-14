@@ -27,49 +27,188 @@
   .actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
   .fine{color:var(--dim);font-size:13px;line-height:1.5;margin-top:20px} .err{color:var(--danger);padding:20px 0}
   @media print{.actions,.row,.gkbar,.gkdock{display:none!important} body{padding:0}}
+  .tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+  .tabs button{font:inherit;font-weight:600;color:var(--dim);background:none;border:none;border-bottom:3px solid transparent;padding:12px 14px;cursor:pointer;white-space:nowrap;min-height:46px}
+  .tabs button[aria-selected="true"]{color:var(--brass);border-bottom-color:var(--brass-fill)}
+  .searchrow{display:flex;gap:8px;margin-bottom:14px} .searchrow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+  .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+  .stat{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px} .stat b{display:block;font-family:var(--display);font-size:26px} .stat span{color:var(--dim);font-size:13px}
+  .hist{font-size:14px;color:var(--dim)} .hist b{color:var(--ink)}
+  .entry{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px;margin-bottom:12px}
+  .entry h3{margin:0;font-size:19px} .meta{color:var(--dim);font-size:14px;margin:2px 0 8px}
+  .res{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;font-size:15px} .res b{font-family:var(--display);font-size:20px}
+  details.add summary{cursor:pointer;font-weight:600;color:var(--primary);padding:8px 0;min-height:40px}
+  .fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0} @media(min-width:700px){.fgrid{grid-template-columns:repeat(4,1fr)}}
+  label.f{display:block;font-size:13px;color:var(--dim)} label.f input,label.f textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+  dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;max-width:440px;width:calc(100% - 32px)} dialog::backdrop{background:rgba(0,0,0,.55)}
+  .msg{margin:10px 0;color:var(--danger);font-size:14.5px} .ok{color:var(--good)}
+  .toast2{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--surface-2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:3000}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/gk.css"><script src="/gk.js"></script>
+<link rel="stylesheet" href="/gk.css"><script src="/gk.js"></script><script src="/assess.js"></script>
 </head>
 <body><div class="wrap">
   <h1>Where to send canvassers</h1>
-  <p class="sub" id="sub">Loading the list…</p>
-  <div class="actions" id="bar" hidden><button class="sbtn" id="copy" type="button">Copy list</button><button class="sbtn" type="button" onclick="window.print()">Print</button><a class="sbtn" href="/lookup.html">Check another address</a></div>
-  <div class="grid" id="out"></div>
-  <p class="fine" id="fine" hidden>Ranked by hail size, number of reports and how close the one-year mark is. Hail reports are single points, so hail did not necessarily hit every street nearby, and a report is not proof of damage. Many policies set a one-year notice window for wind and hail claims; the homeowner should check their own policy. Start with the top place and work down.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-best" aria-selected="true" data-tab="best">Best places</button>
+    <button role="tab" id="t-search" aria-selected="false" data-tab="search">Search a place</button>
+    <button role="tab" id="t-log" aria-selected="false" data-tab="log">Sent log</button>
+  </div>
+
+  <section id="p-best">
+    <p class="sub" id="sub">Loading the list…</p>
+    <div class="actions" id="bar" hidden><button class="sbtn" id="copy" type="button">Copy list</button><button class="sbtn" type="button" onclick="window.print()">Print</button></div>
+    <div class="grid" id="out"></div>
+    <p class="fine" id="fine" hidden>Ranked by hail size, number of reports and how close the one-year mark is, with a bonus for being near Loveland (up to 4 points, fading out by about 120 miles). Miles are straight-line from Loveland; the drive is longer. Hail reports are single points, so hail did not necessarily hit every street nearby, and a report is not proof of damage. Many policies set a one-year notice window for wind and hail claims; the homeowner should check their own policy.</p>
+  </section>
+
+  <section id="p-search" hidden>
+    <p class="sub">Type a town, ZIP or street. You get the hail and wind history, the chance of damage, and the distance from Loveland. Then send a crew.</p>
+    <form class="searchrow" id="sf"><input id="sq" type="search" placeholder="Windsor, CO or 80537 or a street address" autocomplete="off" /><button class="sbtn main" type="submit" id="sgo">Search</button></form>
+    <div id="sout"></div>
+  </section>
+
+  <section id="p-log" hidden>
+    <p class="sub">Every crew send, newest first. Anyone on the team can add results after a shift.</p>
+    <div class="sum" id="tot"></div>
+    <div id="logout"></div>
+  </section>
 </div>
+
+<dialog id="dlg"><form method="dialog" id="df">
+  <h2 style="margin:0 0 4px;font-size:21px">Send a crew</h2>
+  <p class="sub" id="dplace" style="margin-bottom:10px"></p>
+  <label class="f">Who is going (names)<input id="dcrew" maxlength="120" placeholder="Example: Marcus and Dee" /></label>
+  <label class="f" style="margin-top:10px">Date<input id="ddate" type="date" /></label>
+  <label class="f" style="margin-top:10px">Note (optional)<input id="dnote" maxlength="500" placeholder="Start at the school, work east" /></label>
+  <div class="msg" id="dmsg"></div>
+  <div class="row"><button class="sbtn main" type="submit" id="dsave">Save to log</button><button class="sbtn" type="button" id="dcancel">Cancel</button></div>
+</form></dialog>
+<div class="toast2" id="toast" hidden></div>
 <script>
 (function(){
   function $(id){return document.getElementById(id);}
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  function nice(d){var p=String(d).split('-');return M[Number(p[1])-1]+' '+Number(p[2])+', '+p[0];}
-  var copyText='';
+  function nice(d){if(!d)return '';var p=String(d).split('-');return M[Number(p[1])-1]+' '+Number(p[2])+', '+p[0];}
+  var LOV={lat:40.3978,lon:-105.075};
+  function miles(a,b,c,d){var R=3958.8,r=Math.PI/180,dl=(c-a)*r,dn=(d-b)*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(x));}
+  function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Denver'});}
+  function tok(){try{return localStorage.getItem('gk:mgr')||'';}catch(e){return '';}}
+  function api(method,body,qs){
+    var h={'Content-Type':'application/json'}; if(tok()) h.Authorization='Bearer '+tok();
+    return fetch('/api/dispatch'+(qs||''),{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return {};}).then(function(d){
+      if(r.status===401) throw new Error('Only managers can do this. Sign in on the Manager Desk, then come back.');
+      if(!r.ok) throw new Error(d.error||'Something went wrong. Try again.'); return d;});});
+  }
+  function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;setTimeout(function(){e.hidden=true;},2600);}
+
+  var PLACES=[], LOG=[], TOT=null, PENDING=null;
+
+  /* tabs */
+  function show(tab){['best','search','log'].forEach(function(t){$('p-'+t).hidden=t!==tab;$('t-'+t).setAttribute('aria-selected',t===tab?'true':'false');});try{history.replaceState(null,'','#'+tab);}catch(e){}}
+  document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.tab);});});
+
+  /* history of a place: sends within 2 miles */
+  function histFor(lat,lon){
+    var hits=LOG.filter(function(e){return e.lat!=null&&e.lon!=null&&miles(lat,lon,e.lat,e.lon)<=2;});
+    if(!hits.length) return '<span class="pill go">Not worked yet</span>';
+    var doors=0,appts=0,signed=0,rep=0; hits.forEach(function(e){if(e.result){rep++;doors+=e.result.doors;appts+=e.result.appts;signed+=e.result.signed;}});
+    var last=hits[0].sentOn;
+    return '<span class="hist">Sent <b>'+hits.length+'</b> time'+(hits.length===1?'':'s')+', last '+esc(nice(last))+(rep?': <b>'+doors+'</b> doors, <b>'+appts+'</b> appts, <b>'+signed+'</b> signed':'. No results entered yet')+'</span>';
+  }
+
+  /* best places */
   function card(p,i){
     var pills='';
-    if(p.daysLeft!==null){
-      pills += p.daysLeft<=0 ? '<span class="pill hot">Past 1 year</span>' : p.daysLeft<=90 ? '<span class="pill hot">'+p.daysLeft+' days left to file</span>' : p.daysLeft<=180 ? '<span class="pill warm">'+p.daysLeft+' days left to file</span>' : '<span class="pill go">'+p.daysLeft+' days left to file</span>';
-    }
+    if(p.daysLeft!==null){pills += p.daysLeft<=0 ? '<span class="pill hot">Past 1 year</span>' : p.daysLeft<=90 ? '<span class="pill hot">'+p.daysLeft+' days left to file</span>' : p.daysLeft<=180 ? '<span class="pill warm">'+p.daysLeft+' days left to file</span>' : '<span class="pill go">'+p.daysLeft+' days left to file</span>';}
+    pills+='<span class="pill">'+p.miles+' mi from Loveland</span>';
     if(p.quiet) pills+='<span class="pill">Quiet hit: other crews may have skipped it</span>';
     if(p.homeAgeYears) pills+='<span class="pill">Homes about '+p.homeAgeYears+' years old</span>';
-    var streets = p.streets&&p.streets.length ? '<div class="streets"><b>Streets:</b> '+p.streets.map(esc).join(', ')+'</div>' : '<div class="streets">Start in the middle of '+esc(p.name)+' and work outward block by block.</div>';
-    var dir = 'https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon;
-    return '<div class="place'+(i===0?' first':'')+'"><div class="top"><div class="rank">'+(i+1)+'</div><div><h2>'+esc(p.name)+'</h2><div class="county">'+esc(p.county||'')+(i===0?' · Start here':'')+'</div></div></div>'+
+    var streets=p.streets&&p.streets.length?'<div class="streets"><b>Streets:</b> '+p.streets.map(esc).join(', ')+'</div>':'<div class="streets">Start in the middle of '+esc(p.name)+' and work outward block by block.</div>';
+    var dir='https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon;
+    return '<div class="place'+(i===0?' first':'')+'"><div class="top"><div class="rank">'+(i+1)+'</div><div><h2>'+esc(p.name)+'</h2><div class="county">'+esc(p.county?p.county+' County':'')+(i===0?' · Start here':'')+'</div></div></div>'+
       '<div class="hail"><b>'+p.max+'"</b> hail, '+p.count+' report'+(p.count===1?'':'s')+', newest '+esc(nice(p.newest))+'</div>'+
-      '<div class="pills">'+pills+'</div>'+streets+
-      '<div class="row"><a class="sbtn main" href="'+dir+'" target="_blank" rel="noopener">Directions</a>'+
+      '<div class="pills">'+pills+'</div>'+streets+'<div>'+histFor(p.lat,p.lon)+'</div>'+
+      '<div class="row"><button class="sbtn main" data-send="'+i+'" type="button">Send a crew here</button><a class="sbtn" href="'+dir+'" target="_blank" rel="noopener">Directions</a>'+
       (p.id?'<a class="sbtn" href="/area-report.html?id='+encodeURIComponent(p.id)+'">Storm report</a>':'')+
-      '<a class="sbtn" href="/lookup.html?q='+encodeURIComponent(p.name+(p.county?', '+p.county:'')+', Colorado')+'">Address check</a></div></div>';
+      '<a class="sbtn" href="/lookup.html?q='+encodeURIComponent(p.name+(p.county?', '+p.county+' County':'')+', Colorado')+'">Address check</a></div></div>';
   }
-  fetch('/api/send-list').then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.error||'Could not load the list.'); return d;});}).then(function(d){
-    var ps=d.places||[];
-    if(!ps.length){ $('sub').textContent='No qualifying hail places right now. Skip the drive and work referrals or old leads.'; return; }
-    $('sub').textContent=ps.length+' place'+(ps.length===1?'':'s')+', best first. Hail 0.75" and up on the Front Range, last 12 months. Updated '+nice(d.asOf)+'.';
+  var COPY='';
+  function renderBest(d){
+    var ps=PLACES=d.places||[];
+    if(!ps.length){$('sub').textContent='No qualifying hail places right now. Use Search a place, or work referrals and old leads.';$('out').innerHTML='';return;}
+    $('sub').textContent=ps.length+' places, best first, closest to Loveland favored. Hail 0.75" and up, last 12 months. Updated '+nice(d.asOf)+'.';
     $('out').innerHTML=ps.map(card).join(''); $('bar').hidden=false; $('fine').hidden=false;
-    copyText='Where to send canvassers ('+nice(d.asOf)+')\n'+ps.map(function(p,i){return (i+1)+'. '+p.name+(p.county?' ('+p.county+')':'')+': '+p.max+'" hail, '+p.count+' reports, newest '+nice(p.newest)+(p.daysLeft!==null?', '+p.daysLeft+' days left to file':'');}).join('\n');
-    $('copy').addEventListener('click',function(){(navigator.clipboard?navigator.clipboard.writeText(copyText):Promise.reject()).then(function(){$('copy').textContent='Copied';},function(){$('copy').textContent='Press and hold to copy';});});
-  }).catch(function(e){ $('sub').innerHTML='<span class="err">'+esc(e.message)+'</span>'; });
+    COPY='Where to send canvassers ('+nice(d.asOf)+')\n'+ps.map(function(p,i){return (i+1)+'. '+p.name+(p.county?' ('+p.county+')':'')+', '+p.miles+' mi from Loveland: '+p.max+'" hail, '+p.count+' reports, newest '+nice(p.newest)+(p.daysLeft!==null?', '+p.daysLeft+' days left to file':'');}).join('\n');
+  }
+  $('copy').addEventListener('click',function(){(navigator.clipboard?navigator.clipboard.writeText(COPY):Promise.reject()).then(function(){$('copy').textContent='Copied';},function(){$('copy').textContent='Press and hold to copy';});});
+  $('out').addEventListener('click',function(e){var b=e.target.closest('[data-send]');if(!b)return;var p=PLACES[Number(b.dataset.send)];openSend({place:p.name,county:p.county,lat:p.lat,lon:p.lon,hail:{max:p.max,count:p.count,newest:p.newest}});});
+
+  /* send dialog */
+  function openSend(p){PENDING=p;$('dplace').textContent=p.place+(p.county?' ('+p.county+')':'')+(p.lat!=null?', '+Math.round(miles(LOV.lat,LOV.lon,p.lat,p.lon))+' mi from Loveland':'');$('dcrew').value='';$('dnote').value='';$('ddate').value=today();$('dmsg').textContent='';$('dlg').showModal();setTimeout(function(){$('dcrew').focus();},50);}
+  $('dcancel').addEventListener('click',function(){$('dlg').close();});
+  $('df').addEventListener('submit',function(e){
+    e.preventDefault(); if(!PENDING) return; $('dsave').disabled=true; $('dmsg').textContent='';
+    api('POST',{place:PENDING.place,county:PENDING.county,lat:PENDING.lat,lon:PENDING.lon,hail:PENDING.hail,crew:$('dcrew').value,sentOn:$('ddate').value,note:$('dnote').value}).then(function(){
+      $('dlg').close(); toast('Saved to the log'); return loadLog().then(function(){renderLog();renderBest({places:PLACES,asOf:today()});show('log');});
+    }).catch(function(er){$('dmsg').innerHTML=esc(er.message)+(/Manager Desk/.test(er.message)?' <a href="/desk.html">Open the desk</a>':'');}).then(function(){$('dsave').disabled=false;});
+  });
+
+  /* search */
+  function searchCard(d){
+    var q=d.query||{}, h=d.hail||{}, w=d.wind||{}, A=GKAssess(d), mi=Math.round(miles(LOV.lat,LOV.lon,q.lat,q.lon));
+    var pct=A.pct<3?'Under 3%':'About '+A.pct+'%';
+    var newest=h.newest3?nice(h.newest3.date)+' ('+h.newest3.sizeInches+'")':'none';
+    var place=(q.label||'').split(',').slice(0,2).join(',').trim()||'Searched place';
+    window._S={place:place,county:(q.county||'').replace(/ County$/,''),lat:q.lat,lon:q.lon,hail:{max:h.max3||null,count:h.r3||0,newest:h.newest3?h.newest3.date:null}};
+    return '<div class="place first"><div class="top"><div class="rank">'+(A.pct>=45?'!':'•')+'</div><div><h2>'+esc(q.label||'')+'</h2><div class="county">'+mi+' mi from Loveland (straight line)</div></div></div>'+
+      '<div class="sum"><div class="stat"><b>'+pct+'</b><span>chance of roof damage, '+esc(A.band)+'</span></div><div class="stat"><b>'+(h.r3||0)+'</b><span>hail reports within 3 mi'+(h.max3?', largest '+h.max3+'"':'')+'</span></div><div class="stat"><b>'+(w.r3||0)+'</b><span>wind reports within 3 mi'+(w.maxMph3?', top '+w.maxMph3+' mph':'')+'</span></div><div class="stat"><b>'+d.warningCount+'</b><span>severe storm warnings here</span></div></div>'+
+      '<div class="hail">Newest hail within 3 miles: <b style="font-size:18px">'+esc(newest)+'</b></div><div>'+histFor(q.lat,q.lon)+'</div>'+
+      '<div class="row"><button class="sbtn main" id="sendS" type="button">Send a crew here</button><a class="sbtn" href="/lookup.html?q='+encodeURIComponent($('sq').value)+'">Full storm check</a><a class="sbtn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+q.lat+','+q.lon+'">Directions</a></div></div>';
+  }
+  $('sf').addEventListener('submit',function(e){
+    e.preventDefault(); var q=$('sq').value.trim(); if(q.length<3) return;
+    $('sgo').disabled=true; $('sout').innerHTML='<p class="sub">Checking storm reports. This can take up to 20 seconds.</p>';
+    fetch('/api/lookup?q='+encodeURIComponent(q)).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Could not find that place.');return d;});}).then(function(d){
+      $('sout').innerHTML=searchCard(d);
+      $('sendS').addEventListener('click',function(){openSend(window._S);});
+    }).catch(function(er){$('sout').innerHTML='<p class="err">'+esc(er.message)+'</p>';}).then(function(){$('sgo').disabled=false;});
+  });
+
+  /* log */
+  function rate(n,d){return d>0?Math.round(n/d*1000)/10:null;}
+  function renderLog(){
+    var t=TOT||{sends:0,reported:0,doors:0,convos:0,appts:0,signed:0}, per=t.doors>0?(t.appts/t.doors*100).toFixed(1):'n/a';
+    $('tot').innerHTML=[['Crews sent',t.sends],['With results',t.reported],['Doors knocked',t.doors],['Appointments',t.appts],['Signed',t.signed],['Appts per 100 doors',per]].map(function(x){return '<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join('');
+    if(!LOG.length){$('logout').innerHTML='<p class="sub">Nothing logged yet. Use Send a crew here on a place, and it shows up here.</p>';return;}
+    $('logout').innerHTML=LOG.map(function(e){
+      var r=e.result, hail=e.hail&&e.hail.max?e.hail.max+'" hail, '+e.hail.count+' reports':'';
+      var resHtml=r?'<div class="res"><span><b>'+r.doors+'</b> doors</span><span><b>'+r.convos+'</b> talked</span><span><b>'+r.appts+'</b> appts</span><span><b>'+r.signed+'</b> signed</span>'+(r.doors>0?'<span class="hist">'+(r.appts/r.doors*100).toFixed(1)+' appts per 100 doors</span>':'')+'</div>'+(r.note?'<div class="hist">'+esc(r.note)+(r.by?' — '+esc(r.by):'')+'</div>':''):'<div class="hist">No results yet.</div>';
+      return '<div class="entry"><h3>'+esc(e.place)+'</h3><div class="meta">'+esc(nice(e.sentOn))+(e.crew?' · '+esc(e.crew):'')+(e.miles!=null?' · '+e.miles+' mi from Loveland':'')+(hail?' · '+esc(hail):'')+'</div>'+(e.note?'<div class="hist" style="margin-bottom:6px">Plan: '+esc(e.note)+'</div>':'')+resHtml+
+        '<details class="add"><summary>'+(r?'Change results':'Add results')+'</summary><form data-id="'+esc(e.id)+'" class="rf"><div class="fgrid">'+
+        ['doors|Doors knocked','convos|Talked to someone','appts|Appointments','signed|Signed jobs'].map(function(f){var k=f.split('|');return '<label class="f">'+k[1]+'<input name="'+k[0]+'" type="number" inputmode="numeric" min="0" value="'+(r?r[k[0]]:'')+'" /></label>';}).join('')+
+        '</div><label class="f">Your name<input name="by" maxlength="60" value="'+esc(r?r.by:'')+'" /></label><label class="f" style="margin-top:8px">What worked or didn\'t<input name="note" maxlength="500" value="'+esc(r?r.note:'')+'" /></label><div class="msg"></div>'+
+        '<div class="row"><button class="sbtn main" type="submit">Save results</button><button class="sbtn rm" type="button" data-rm="'+esc(e.id)+'">Remove entry</button></div></form></details></div>';
+    }).join('');
+  }
+  $('logout').addEventListener('submit',function(e){
+    var f=e.target.closest('.rf'); if(!f) return; e.preventDefault();
+    var v=function(n){return f.elements[n].value;}, msg=f.querySelector('.msg');
+    api('PATCH',{id:f.dataset.id,result:{doors:v('doors'),convos:v('convos'),appts:v('appts'),signed:v('signed'),by:v('by'),note:v('note')}}).then(function(){toast('Results saved');return loadLog().then(function(){renderLog();renderBest({places:PLACES,asOf:today()});});}).catch(function(er){msg.textContent=er.message;});
+  });
+  $('logout').addEventListener('click',function(e){
+    var b=e.target.closest('[data-rm]'); if(!b) return; if(!confirm('Remove this entry from the log?')) return;
+    api('DELETE',null,'?id='+encodeURIComponent(b.dataset.rm)).then(function(){return loadLog().then(renderLog);}).catch(function(er){toast(er.message);});
+  });
+  function loadLog(){return fetch('/api/dispatch').then(function(r){return r.json();}).then(function(d){LOG=d.entries||[];TOT=d.totals;}).catch(function(){});}
+
+  Promise.all([
+    fetch('/api/send-list').then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Could not load the list.');return d;});}),
+    loadLog()
+  ]).then(function(a){renderBest(a[0]);renderLog();}).catch(function(e){$('sub').innerHTML='<span class="err">'+esc(e.message)+'</span>';loadLog().then(renderLog);});
+  var h=(location.hash||'').slice(1); if(['best','search','log'].indexOf(h)>=0) show(h);
 })();
 </script>
 </body></html>

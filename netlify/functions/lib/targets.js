@@ -5,6 +5,7 @@
 import { getStore } from "@netlify/blobs";
 import { daysBetween, scoreArea, ymd } from "./history.js";
 import { fetchLSR, fetchSPC, mergeReports } from "./sources.js";
+import { milesFromLoveland, nearBonus } from "./loveland.js";
 
 export const FRONT_RANGE = { latMin: 38.0, latMax: 41.0, lonMin: -106.0, lonMax: -104.0 };
 const SIZE_PTS = [[2.5, 9], [2.0, 8], [1.75, 7], [1.5, 6], [1.25, 5], [1.0, 4], [0.75, 2], [0, 1]];
@@ -33,10 +34,12 @@ export function rankTargets(reports, { minSize = 0.75, today = new Date(), limit
     const reports = (g.reports || []).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 30);
     // A smaller, less-reported storm: other crews may have skipped it. A hint only, not a promise.
     const quiet = g.max <= 1.25 && g.count <= 3;
-    out.push({ ...g, reports, quiet, ageDays: age, daysLeft, priority: Math.round(priority * 10) / 10,
+    const miles = milesFromLoveland(g.lat, g.lon);
+    const score = Math.round((priority + nearBonus(miles)) * 10) / 10;
+    out.push({ ...g, reports, quiet, miles, score, ageDays: age, daysLeft, priority: Math.round(priority * 10) / 10,
       tag: daysLeft <= 0 ? "past 1 year" : age >= 270 ? "deadline close" : age >= 180 ? "act soon" : "recent" });
   }
-  return out.filter((g) => g.ageDays <= 400).sort((a, b) => b.priority - a.priority || b.max - a.max).slice(0, limit);
+  return out.filter((g) => g.ageDays <= 400).sort((a, b) => b.score - a.score || b.max - a.max).slice(0, limit);
 }
 
 export async function buildTargets({ minSize = 0.75, budgetMs = 14000 } = {}) {
@@ -46,9 +49,10 @@ export async function buildTargets({ minSize = 0.75, budgetMs = 14000 } = {}) {
   const store = getStore("storm-history");
   const [spc, lsr] = await Promise.all([fetchSPC(from, to, store, budgetMs), fetchLSR(from, to)]);
   const all = mergeReports([spc.reports, lsr.reports]);
-  const targets = rankTargets(all, { minSize, today });
+  const pool = rankTargets(all, { minSize, today, limit: 60 });
+  const targets = pool.slice(0, 12);
   const notLoaded = spc.status && spc.status.partial ? spc.status.detail || "some days not loaded yet" : "";
-  return { builtAt: today.toISOString(), from, to, minSize, area: "Front Range", daysChecked: daysBetween(from, to).length, notLoaded, targets };
+  return { builtAt: today.toISOString(), from, to, minSize, area: "Front Range", daysChecked: daysBetween(from, to).length, notLoaded, targets, pool };
 }
 
 export const TARGETS_PATH = "targets/latest";
